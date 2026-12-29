@@ -26,8 +26,8 @@
   "oaf": {
     "ok": true,
     "le": "2026-12-29",
-    "recues": 54,
-    "afrique": 45
+    "recues": 53,
+    "afrique": 44
   },
   "mdm": {
     "ok": true,
@@ -42,14 +42,16 @@
     "afrique": 61
   },
   "gates": {
-    "ok": true,
+    "ok": false,
     "le": "2026-12-29",
     "recues": 8,
-    "afrique": 8
+    "afrique": 8,
+    "erreur": "contrôle anti-robot",
+    "essai": "2026-12-29"
   },
   "hcr": {
     "ok": false,
-    "erreur": "HTTP 429",
+    "erreur": "contrôle anti-robot",
     "essai": "2026-12-29"
   },
   "unfpa": {
@@ -73,8 +75,8 @@
   "ua": {
     "ok": true,
     "le": "2026-12-29",
-    "recues": 18,
-    "afrique": 9
+    "recues": 16,
+    "afrique": 8
   },
   "luxdev": {
     "ok": true,
