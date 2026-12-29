@@ -56,6 +56,7 @@ p{margin:0;text-wrap:pretty}
 .depart em{font-style:normal;font-size:13px;font-weight:500;color:var(--brun);background:var(--orpale);border-radius:6px;padding:2px 8px;white-space:nowrap}
 .entete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 24px}
 .entete>div{flex:1 1 420px}.entete p{color:var(--gris);margin-top:4px;max-width:46em}
+#pourvous>.btn{align-self:flex-start}
 #pourvous{display:flex;flex-direction:column;gap:14px;padding-top:0}
 .cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px}
 .carte{display:flex;flex-direction:column;gap:5px;padding:14px;background:#fff;border:1px solid var(--trait);border-radius:10px;color:var(--encre);text-decoration:none;font-size:13.5px}
