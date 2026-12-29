@@ -13,7 +13,7 @@ const site = await json('config/site.json'), sources = await json('config/source
 const BASE = (process.env.BASE ?? '').replace(/\/$/, ''), URL_SITE = (process.env.SITE_URL ?? site.url).replace(/\/$/, '');
 const maintenant = new Date();
 const AGE_MAX = 120; // une offre sans date limite disparaît après 120 jours : elle est probablement pourvue
-const AGE_MAIN = 30; // relevée à la main, elle disparaît après 30 jours : aucun robot ne vérifie qu'elle est encore ouverte
+const AGE_MAIN = 14; // relevée par recherche, elle disparaît si aucun relevé ne la retrouve pendant 14 jours
 
 const main = (o) => o.id.startsWith('sel-'), poste = (o) => { const u = new URL(o.u); return `${u.host} ${u.pathname.split('/').filter(Boolean).pop()?.replace(/^.*_/, '').replace(/-\d{1,2}$/, '')}`; };
 /** Offres publiables : ouvertes, pas trop vieilles, sans doublon. */
@@ -22,7 +22,7 @@ export function publiables(toutes, d = new Date()) {
   // Même poste relevé à la main et par le robot : on garde le plus complet, c'est-à-dire le robot dès qu'il a lu la fiche.
   const auto = new Map(toutes.filter((o) => !main(o)).map((o) => [poste(o), o])), doublons = new Set(toutes.filter((o) => main(o) && auto.has(poste(o))).map((o) => { const a = auto.get(poste(o)); return a.d || a.fin ? o : a; }));
   return toutes.filter((o) => {
-    if (doublons.has(o) || !ouverte(o, d) || (!o.fin && (o.pub ?? o.vu ?? '9') < limite(o))) return false;
+    if (doublons.has(o) || !ouverte(o, d) || (!o.fin && ((main(o) ? o.vu : o.pub ?? o.vu) ?? '9') < limite(o))) return false;
     const cle = [simple(o.t).replace(/[^a-z0-9]/g, ''), simple(o.o), [...o.p].sort(), simple(o.v), o.fin].join('|');
     return !vus.has(cle) && vus.add(cle);
   });
@@ -97,7 +97,7 @@ if (!APERCU) {
   await ecrire('/pays/', page({ titre: `Offres d'emploi par pays d'Afrique | ${site.nom}`, desc, chemin: '/pays/', racine: '../', corps: `<div class="cadre"><h1>Offres par pays</h1><ul class="pays-liste">${listes.map((p) => `<li><a href="${p.slug}/">${esc(p.nom)}</a> (${p.n})</li>`).join('')}</ul></div>` }));
   const manuelles = [...new Set(offres.filter((o) => o.id.startsWith('sel-')).map((o) => o.o))].sort((a, b) => a.localeCompare(b, 'fr'));
   await ecrire('/a-propos/', page({ titre: `À propos et sources | ${site.nom}`, desc: site.description, chemin: '/a-propos/', racine: '../', corps: `<div class="cadre texte"><h1>À propos</h1><p>${esc(site.description)}</p>
-<h2>D'où viennent les offres</h2><p>Une lecture automatique parcourt chaque jour les portails de recrutement suivants :</p><ul>${sources.filter((x) => etat[x.id]?.le).map((x) => `<li>${esc(x.nom)}, lu le ${dateFr(etat[x.id].le)}</li>`).join('')}</ul>${manuelles.length ? `<p>D'autres offres sont relevées à la main : ${esc(liste(manuelles))}.</p>` : ''}
+<h2>D'où viennent les offres</h2><p>Une lecture automatique parcourt chaque jour les portails de recrutement suivants :</p><ul>${sources.filter((x) => etat[x.id]?.le).map((x) => `<li>${esc(x.nom)}, lu le ${dateFr(etat[x.id].le)}</li>`).join('')}</ul>${manuelles.length ? `<p>D'autres offres sont relevées avec un moteur de recherche, car le site de l'employeur limite la lecture automatique : ${esc(liste(manuelles))}.</p>` : ''}
 <h2>Ce que le site affiche</h2><p>Des faits (poste, lieu, date limite, conditions) et un court extrait. L'annonce complète reste sur le site de l'employeur, où se fait la candidature. Ces faits sont lus par un programme : en cas de différence, l'annonce officielle fait foi.</p>
 <h2>Comment le score est calculé</h2><p>Sur 100 points : métier 40, expérience 20, lieu 15, éligibilité 15, langue 10. Il aide à trier les offres et ne prédit pas la réponse de l'employeur.</p>
 <h2>Vos données</h2><p>Votre profil et votre suivi restent dans votre navigateur. Le site n'a ni compte, ni publicité, ni outil de mesure d'audience.</p>
