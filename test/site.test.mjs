@@ -17,7 +17,7 @@ test('score : maximum, nationalité, langue', () => {
 });
 test('le contenu des annonces est échappé', () => {
   const h = fiche({ ...base, t: '<img src=x onerror=alert(1)>', d: '<script>1</script>', u: 'javascript:alert(1)' }, { pr });
-  assert(!/<img|<script|href="javascript/.test(h));
+  assert(!/<img src=x|onerror=alert\(1\)>|<script|href="javascript/.test(h));
 });
 test('jours restants', () => { assert.equal(restants('2027-01-01', new Date(2026, 11, 31, 23)), 1); assert.equal(restants(null), null); });
 test('toutes les offres publiées sont complètes et ouvertes', () => {

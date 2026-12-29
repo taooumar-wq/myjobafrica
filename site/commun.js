@@ -1,8 +1,9 @@
 // Code partagé par la construction du site et par le navigateur : calcul du score et rendu des fiches.
 import { PAR_ISO, REGIONS, simple } from './pays.js';
 import { METIERS } from './metiers.js';
+import { ic } from './icones.js';
 
-export { PAR_ISO, REGIONS, METIERS, simple };
+export { PAR_ISO, REGIONS, METIERS, ic, simple };
 export const FAMILLES = { onu: 'Nations Unies', ong: 'ONG et but non lucratif', reg: 'Institutions régionales', int: 'Organisations internationales' };
 export const TYPES = { emploi: 'Emploi', consultance: 'Consultance', stage: 'Stage ou volontariat' };
 export const LANGUE = { fr: 'français', en: 'anglais', pt: 'portugais', ar: 'arabe', es: 'espagnol', sw: 'swahili', am: 'amharique', rw: 'kinyarwanda', so: 'somali', ti: 'tigrinya', om: 'oromo', rn: 'kirundi', ha: 'haoussa', ln: 'lingala' };
@@ -18,6 +19,19 @@ export const nomPays = (p) => (p.length > 3 ? `${p.length} pays d'Afrique` : p.m
 export const lieu = (o) => (o.v ? `${o.v}, ${nomPays(o.p)}` : nomPays(o.p));
 export const liste = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} et ${a.at(-1)}` : a[0] ?? '');
 export const ouverte = (o, d) => o.fin === null || restants(o.fin, d) >= 0;
+
+const SIGLES = { 'Save the Children': 'StC', 'Médecins du Monde': 'MdM', 'One Acre Fund': 'OAF', GiveDirectly: 'GD', 'Educate!': 'EDU', 'Fondation Gates': 'GATES', 'Union africaine': 'UA', 'Plan International': 'PLAN', 'Expertise France': 'EF', LuxDev: 'LUX', Enabel: 'ENA', 'ONU Femmes': 'ONU F', 'Banque africaine de développement': 'BAD', 'OMS Afrique': 'OMS', 'Volontaires des Nations Unies': 'VNU', 'Terre des hommes': 'Tdh', 'International IDEA': 'IDEA', Saferworld: 'SW', "Commission économique pour l'Afrique": 'CEA' };
+/** Vignette de l'employeur : son sigle, dans la couleur de sa famille. */
+export function vignette(o) {
+  const court = o.o.split(/[,(]/)[0].trim(), s = SIGLES[court] ?? (court.length <= 6 ? court : court.split(/[\s-]+/).filter((m) => m.length > 3).map((m) => m[0].toUpperCase()).join('').slice(0, 4));
+  return `<span class="vi ${o.f}${s.length > 4 ? ' long' : ''}" aria-hidden="true">${esc(s)}</span>`;
+}
+const drapeau = (o, racine) => (o.p.length > 3 ? ic('lieu') : o.p.map((p) => `<img class="dr" src="${racine}drapeaux/${p.toLowerCase()}.svg" width="16" height="12" alt="" loading="lazy">`).join(''));
+const urgence = (n) => (n === null ? ' sans' : n <= 5 ? ' vite' : '');
+const cloture = (o) => { const n = restants(o.fin); return `<span class="j${urgence(n)}" title="${dans(n)}"><span class="lu">${dans(n)}</span><span aria-hidden="true">${n === null ? 'Sans date' : court(n)}</span></span>`; };
+/** Score en anneau. */
+export const anneau = (n) => `<span class="an" style="--v:${n}" title="${n} sur 100"><b>${n}</b><span class="lu"> sur 100</span></span>`;
+export const libelleSuivre = (oui) => `${ic('suivre')}${oui ? 'Suivie' : 'Suivre'}`;
 
 /** Compatibilité sur 100 : métier 40, expérience 20, lieu 15, langue 10, éligibilité 15. */
 export function noter(o, pr) {
@@ -50,29 +64,30 @@ function eligible(o, pr) {
 export const phraseEligible = (o) => (!o.e ? 'À vérifier dans l\'annonce' : o.e.n ?? { tous: 'Toutes nationalités', intl: 'Toutes nationalités, en principe', ua: "Pays membres de l'Union africaine", sauf: `Toutes, sauf ${nomPays(o.e.pays ?? [])}`, seul: `${nomPays(o.e.pays ?? [])}${o.e.res ? ' (ressortissants ou résidents)' : ' (ressortissants)'}` }[o.e.k]);
 
 export function blocScore(o, pr, racine = '') {
-  if (!pr) return `<div class="score vide"><p>Ce poste est-il pour vous ? Cinq réponses suffisent pour le savoir.</p><a class="btn clair" href="${racine}#profil">Créer mon profil</a></div>`;
+  if (!pr) return `<div class="score vide">${ic('cible')}<p>Ce poste est-il pour vous ? Cinq réponses suffisent pour le savoir.</p><a class="btn clair" href="${racine}#profil">Créer mon profil</a></div>`;
   const n = noter(o, pr);
-  return `<div class="score"><div class="tete"><h3>${n.bloque ? "Vous n'êtes pas éligible" : n.total >= 75 ? 'Très proche de votre profil' : n.total >= 55 ? 'Assez proche de votre profil' : 'Éloignée de votre profil'}</h3>${n.bloque ? '' : `<b>${n.total} / 100</b>`}</div>${n.c.map((x) => `<div class="crit"><span>${x.k}</span><i aria-hidden="true"><i style="width:${Math.round((x.pts / x.max) * 100)}%"></i></i><small>${esc(x.n)}</small></div>`).join('')}</div>`;
+  return `<div class="score${n.bloque ? ' non' : ''}"><div class="tete"><h3>${n.bloque ? "Vous n'êtes pas éligible" : n.total >= 75 ? 'Très proche de votre profil' : n.total >= 55 ? 'Assez proche de votre profil' : 'Éloignée de votre profil'}</h3>${n.bloque ? ic('non') : anneau(n.total)}</div>${n.c.map((x) => `<div class="crit"><span>${x.k}</span><i aria-hidden="true"><i style="width:${Math.round((x.pts / x.max) * 100)}%"></i></i><small>${esc(x.n)}</small></div>`).join('')}</div>`;
 }
 /** Texte à partager : le poste, l'employeur et un seul lieu, la date limite, le lien de la fiche. */
 export const message = (o, site) => `*${o.t}*\n${o.o}, ${o.v || nomPays(o.p)}${o.v && o.p.length === 1 ? ` (${nomPays(o.p)})` : ''}\n${o.fin ? `Date limite : ${dateFr(o.fin)}\n` : ''}${o.slug && site ? `${site}offre/${o.slug}/` : o.u}`;
 /** Fiche complète d'une offre. `niveau` : titre h1 sur sa propre page, h2 dans la liste. */
 export function fiche(o, { pr = null, suivie = false, racine = '', niveau = 2, site = '' } = {}) {
   const n = restants(o.fin), faits = [
-    ['Lieu', lieu(o)], ['Contrat', [TYPES[o.type], o.g, o.ct].filter((v, i, a) => v && a.indexOf(v) === i && !(i === 2 && simple(a[0]).includes(simple(v)))).join(', ')],
-    ['Clôture', o.fin ? `${dateFr(o.fin)} (${dans(n).toLowerCase()})` : 'Date non affichée'], ['Qui peut postuler', phraseEligible(o)],
-    ['Expérience', o.x === null ? "À vérifier dans l'annonce" : `${o.x} an${o.x > 1 ? 's' : ''} ou plus`], ['Langues demandées', o.l ? liste(o.l.map((l) => LANGUE[l])) : "À vérifier dans l'annonce"]];
+    ['lieu', 'Lieu', lieu(o)], ['date', 'Date limite', o.fin ? dateFr(o.fin) : 'Non affichée'], ['gens', 'Qui peut postuler', phraseEligible(o)],
+    ['experience', 'Expérience', o.x === null ? "À vérifier dans l'annonce" : `${o.x} an${o.x > 1 ? 's' : ''} ou plus`], ['langue', 'Langues demandées', o.l ? liste(o.l.map((l) => LANGUE[l])) : "À vérifier dans l'annonce"], ['poste', 'Métier', METIERS[o.m[0]]]];
+  const cts = [TYPES[o.type], o.g, o.ct].filter((v, i, a) => v && a.indexOf(v) === i && !(i === 2 && simple(a[0]).includes(simple(v))));
   const msg = message(o, site);
-  return `<h${niveau} class="titre">${esc(o.t)}</h${niveau}><p class="org">${esc(o.o)}</p>
-<dl>${faits.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-<div class="actions"><a class="btn" href="${lien(o.u)}" target="_blank" rel="noopener">${o.r ? `Voir l'annonce sur ${esc(o.r)}` : 'Postuler sur le site officiel'}</a><button class="btn clair" data-suivre="${esc(o.id)}" aria-pressed="${suivie}">${suivie ? 'Suivie' : 'Suivre'}</button><a class="btn clair" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Partager sur WhatsApp</a></div>
-<p class="note">${o.r ? `Offre lue sur ${esc(o.r)}, un site relais. Confirmez-la sur le site de l'employeur avant de postuler.` : "Le lien mène au site de recrutement de l'employeur."}${o.fin ? ` <button class="lien" data-agenda="${esc(o.id)}">Ajouter la date limite à mon agenda</button>` : ''}</p>
+  return `<div class="chapeau">${vignette(o)}<div><h${niveau} class="titre">${esc(o.t)}</h${niveau}><p class="org">${esc(o.o)}</p></div></div>
+<div class="etiquettes">${cts.map((c) => `<span class="et">${esc(c)}</span>`).join('')}<span class="j${urgence(n)}">${ic('horloge')}${dans(n)}</span></div>
+<dl>${faits.map(([i, k, v]) => `<div>${ic(i)}<dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+<div class="actions"><a class="btn" href="${lien(o.u)}" target="_blank" rel="noopener">${o.r ? `Voir l'annonce sur ${esc(o.r)}` : 'Postuler sur le site officiel'}${ic('sortie')}</a><button class="btn clair" data-suivre="${esc(o.id)}" aria-pressed="${suivie}">${libelleSuivre(suivie)}</button><a class="btn clair" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${ic('whatsapp')}Partager sur WhatsApp</a></div>
+<p class="note">${o.r ? `Offre lue sur ${esc(o.r)}, un site relais. Confirmez-la sur le site de l'employeur avant de postuler.` : "Le lien mène au site de recrutement de l'employeur."}${o.fin ? ` <button class="lien" data-agenda="${esc(o.id)}">${ic('agenda')}Ajouter la date limite à mon agenda</button>` : ''}</p>
 <div data-score>${blocScore(o, pr, racine)}</div>
-${o.d ? `<h3>La mission</h3><p${o.dl === 'fr' ? '' : ` lang="${esc(o.dl)}"`}>${esc(o.d)}</p>${o.c ? '' : `<p class="note">Court extrait${o.dl === 'en' ? ', en anglais comme dans' : ' de'} l'annonce. Le texte complet est sur le site de l'employeur.</p>`}` : ''}
+${o.d ? `<h3>La mission</h3><p class="mission"${o.dl === 'fr' ? '' : ` lang="${esc(o.dl)}"`}>${esc(o.d)}</p>${o.c ? '' : `<p class="note">Court extrait${o.dl === 'en' ? ', en anglais comme dans' : ' de'} l'annonce. Le texte complet est sur le site de l'employeur.</p>`}` : ''}
 ${o.c ? `<h3>Ce qui est demandé</h3><p>${esc(o.c)}</p>` : ''}`;
 }
-export function ligne(o, { pr = null, sel = false, href = `#offre-${o.id}` } = {}) {
-  const n = restants(o.fin), s = pr && noter(o, pr);
-  return `<a class="ligne" href="${esc(href)}"${sel ? ' aria-current="true"' : ''}><span class="j${n !== null && n <= 5 ? ' vite' : ''}" title="${dans(n)}"><span class="lu">${dans(n)}</span><span aria-hidden="true">${court(n)}</span></span><span class="q"><b>${esc(o.t)}</b><small>${esc([o.o, o.g, lieu(o)].filter(Boolean).join(', '))}</small></span>${s ? `<span class="s${s.bloque ? ' non' : ''}">${s.bloque ? 'Non éligible' : `${s.total}/100`}</span>` : ''}</a>`;
+export function ligne(o, { pr = null, sel = false, href = `#offre-${o.id}`, racine = '' } = {}) {
+  const s = pr && noter(o, pr);
+  return `<a class="ligne" href="${esc(href)}"${sel ? ' aria-current="true"' : ''}>${vignette(o)}<span class="q"><b>${esc(o.t)}</b><small class="ou">${drapeau(o, racine)}${esc([o.o, o.g, lieu(o)].filter(Boolean).join(', '))}</small></span><span class="fin">${cloture(o)}${s ? (s.bloque ? '<span class="nonel">Non éligible</span>' : anneau(s.total)) : ''}</span></a>`;
 }
-export const tableau = (os, href = (o) => `#offre-${o.id}`) => os.map((o) => `<a class="depart" href="${esc(href(o))}"><b>${esc(o.v || nomPays(o.p))}</b><span>${esc(o.t)}<small>${esc([o.o, o.g].filter(Boolean).join(', '))}</small></span><em><span class="lu">${dans(restants(o.fin))}</span><span aria-hidden="true">${court(restants(o.fin))}</span></em></a>`).join('');
+export const tableau = (os, href = (o) => `#offre-${o.id}`) => os.map((o) => `<a class="depart" href="${esc(href(o))}">${vignette(o)}<span class="q"><b>${esc(o.t)}</b><small class="ou">${drapeau(o, '')}${esc([o.v || nomPays(o.p), o.o].join(', '))}</small></span>${cloture(o)}</a>`).join('');

@@ -8,7 +8,7 @@ const APERCU = process.argv.includes('--apercu');
 await rm(ici('public/'), { recursive: true, force: true });
 await cp(ici('site/'), ici('public/'), { recursive: true });
 await cp(ici('lib/pays.mjs'), ici('public/pays.js')); await cp(ici('lib/metiers.mjs'), ici('public/metiers.js'));
-const { FAMILLES, LANGUE, METIERS, TYPES, dateFr, esc, fiche, ligne, liste, nomPays, lieu, ouverte, tableau } = await import('./public/commun.js');
+const { FAMILLES, LANGUE, METIERS, TYPES, dateFr, esc, fiche, ic, ligne, liste, nomPays, lieu, ouverte, tableau } = await import('./public/commun.js');
 
 const site = await json('config/site.json'), sources = await json('config/sources.json'), etat = await json('data/etat.json', {});
 const BASE = (process.env.BASE ?? '').replace(/\/$/, ''), URL_SITE = (process.env.SITE_URL ?? site.url).replace(/\/$/, '');
@@ -42,16 +42,16 @@ const compte = (f) => offres.filter(f).length, NB = offres.length, s = (n) => (n
 const pays = PAYS.map((p) => ({ ...p, slug: net(p.nom), n: compte((o) => o.p.includes(p.iso)) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 
 function page({ titre, desc, partage = titre, resume = desc, chemin, corps, racine, actif = '', tete = '' }) {
-  const app = `${racine}index.html`, nav = [['offres', 'Offres'], ['suivi', 'Suivi<span data-nb-suivi></span>'], ['profil', 'Profil']].map(([k, v]) => `<a href="${actif === 'app' ? '' : racine || './'}#${k}" data-nav="${k}">${v}</a>`).join('');
+  const app = `${racine}index.html`, nav = [['offres', 'Offres', 'poste'], ['suivi', 'Suivi<span data-nb-suivi></span>', 'suivre'], ['profil', 'Profil', 'profil']].map(([k, v, i]) => `<a href="${actif === 'app' ? '' : racine || './'}#${k}" data-nav="${k}">${ic(i)}<span>${v}</span></a>`).join('');
   return `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>${esc(titre)}</title>${APERCU ? '<meta name="claude:search" content="Site d\'offres d\'emploi en Afrique : ONU, ONG, institutions régionales et internationales. On cherche par métier et pays, on crée son profil pour voir un score, on suit ses candidatures.">' : ''}
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#0b4a40">
 ${APERCU ? '' : `<link rel="canonical" href="${URL_SITE}${chemin}"><meta property="og:title" content="${esc(partage)}"><meta property="og:description" content="${esc(resume)}"><meta property="og:type" content="website"><meta property="og:url" content="${URL_SITE}${chemin}"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="${esc(site.nom)}"><link rel="alternate" type="application/rss+xml" title="Nouvelles offres" href="${racine}flux.xml">
 `}<link rel="icon" href="${racine}icone.svg" type="image/svg+xml"><link rel="preload" href="${racine}polices/bricolage.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${racine}style.css">${tete}</head>
 <body${APERCU ? ' class="apercu-seul"' : ''} data-racine="${racine}">
-<header class="barre"><div><a class="logo" href="${actif === 'app' ? '#accueil' : app}">${esc(site.nom)}</a><nav class="haut-nav" aria-label="Navigation principale">${nav}</nav></div></header>
+<header class="barre"><div><a class="logo" href="${actif === 'app' ? '#accueil' : app}"><img src="${racine}icone.svg" width="26" height="26" alt="">${esc(site.nom)}</a><nav class="haut-nav" aria-label="Navigation principale">${nav}</nav></div></header>
 <main>${corps}</main>
-<footer><div><p>Vérifiez toujours l'annonce officielle avant de postuler. ${esc(site.nom)} ne demande jamais d'argent aux candidats.</p>${APERCU ? '' : `<nav aria-label="Pied de page"><a href="${racine}pays/">Offres par pays</a><a href="${racine}a-propos/">À propos et sources</a><a href="${racine}flux.xml">Flux RSS</a></nav>`}</div></footer>
+<footer><div><p>Vérifiez toujours l'annonce officielle avant de postuler. ${esc(site.nom)} ne demande jamais d'argent aux candidats.</p>${APERCU ? '' : `<nav aria-label="Pied de page"><a href="${racine}pays/">Offres par pays</a><a href="${racine}a-propos/">À propos et sources</a><a href="${racine}flux.xml">Flux RSS</a><a href="${racine}licences.txt">Licences</a></nav>`}</div></footer>
 <nav class="bas-nav" aria-label="Navigation principale">${nav}</nav>
 <script type="module" src="${racine}app.js"></script></body></html>
 `;
@@ -67,9 +67,9 @@ const desc = `${NB} offres d'emploi ouvertes en Afrique : ONU, ONG, institutions
 await ecrire('/', page({ titre: APERCU ? 'MyJobAfrica' : `${site.nom} : emplois ONU, ONG et institutions en Afrique`, desc, chemin: '/', racine: '', actif: 'app', corps: `
 <div data-vue="accueil"><section class="hero"><div>
 <h1>ONU, ONG, institutions africaines : leurs offres d'emploi au même endroit</h1>
-<form id="recherche" class="cherche" role="search"><input id="q0" aria-label="Métier, organisation ou ville" placeholder="Métier, organisation, ville" autocomplete="off"><select id="pays0" aria-label="Pays">${options("Toute l'Afrique")}</select><button>Chercher</button></form>
-<div class="puces">${Object.entries(FAMILLES).map(([k, n]) => `<a class="puce" href="#offres" data-famille="${k}">${esc(n)} ·&nbsp;<span data-famille-nb="${k}">${compte((o) => o.f === k)}</span></a>`).join('')}</div>
+<form id="recherche" class="cherche" role="search"><input id="q0" aria-label="Métier, organisation ou ville" placeholder="Métier, organisation, ville" autocomplete="off"><select id="pays0" aria-label="Pays">${options("Toute l'Afrique")}</select><button>${ic('cherche')}Chercher</button></form>
 </div></section>
+<div class="familles">${Object.entries(FAMILLES).map(([k, n]) => `<a href="#offres" data-famille="${k}"><span class="vi ${k}">${ic(k)}</span><span><b data-famille-nb="${k}">${compte((o) => o.f === k)}</b>${esc(n)}</span></a>`).join('')}</div>
 <section class="cadre"><div><div class="departs-tete"><h2>Prochaines clôtures</h2><a href="#offres">Voir les ${NB} offres</a></div><div id="departs">${tableau(prochaines)}</div></div></section>
 <section class="cadre" id="pourvous"><a class="btn" href="#profil">Créer mon profil</a><div class="entete"><div><h2>Répondez-vous au profil du poste ?</h2><p>Indiquez votre métier, votre expérience, votre nationalité et vos langues. Chaque offre reçoit alors un score expliqué, et les postes fermés à votre nationalité sont signalés.</p></div></div></section></div>
 <div data-vue="offres" class="cadre" hidden><div id="outils"><h1 id="compte" aria-live="polite">${NB} offres ouvertes</h1>
@@ -91,15 +91,15 @@ if (!APERCU) {
   for (const o of offres) {
     const { slug, ...donnees } = o, chemin = `/offre/${slug}/`;
     chemins.push(chemin);
-    await ecrire(chemin, page({ titre: `${o.t}, ${o.o}, ${lieu(o)} | ${site.nom}`, desc: `${TYPES[o.type]} chez ${o.o} (${lieu(o)}).${o.fin ? ` Date limite : ${dateFr(o.fin)}.` : ''} Conditions, langues demandées et lien vers l'annonce.`, partage: o.t, resume: 'Conditions, langues demandées et lien officiel pour postuler.', chemin, racine: '../../', corps: `<div class="cadre etroit"><a class="lien" href="../../index.html#offres">Toutes les offres</a><p id="fermee" class="alerte" hidden>La date limite de cette offre est passée.</p><article class="fiche">${fiche(o, { racine: '../../index.html', niveau: 1, site: `${URL_SITE}/` })}</article></div><script type="application/json" id="offre-json">${JSON.stringify(donnees).replace(/</g, '\\u003c')}</script>` }));
+    await ecrire(chemin, page({ titre: `${o.t}, ${o.o}, ${lieu(o)} | ${site.nom}`, desc: `${TYPES[o.type]} chez ${o.o} (${lieu(o)}).${o.fin ? ` Date limite : ${dateFr(o.fin)}.` : ''} Conditions, langues demandées et lien vers l'annonce.`, partage: o.t, resume: 'Conditions, langues demandées et lien officiel pour postuler.', chemin, racine: '../../', corps: `<div class="cadre etroit"><a class="lien retour" href="../../index.html#offres">${ic('gauche')}Toutes les offres</a><p id="fermee" class="alerte" hidden>La date limite de cette offre est passée.</p><article class="fiche">${fiche(o, { racine: '../../index.html', niveau: 1, site: `${URL_SITE}/` })}</article></div><script type="application/json" id="offre-json">${JSON.stringify(donnees).replace(/</g, '\\u003c')}</script>` }));
   }
   const listes = pays.filter((p) => p.n);
   for (const p of listes) {
     const chemin = `/pays/${p.slug}/`, l = offres.filter((o) => o.p.includes(p.iso)); chemins.push(chemin);
-    await ecrire(chemin, page({ titre: `Emploi ONU et ONG, ${p.nom} : ${p.n} offre${s(p.n)} ouverte${s(p.n)} | ${site.nom}`, desc: `${p.n} offre${s(p.n)} d'emploi de l'ONU, d'ONG et d'institutions internationales : ${p.nom}. Employeurs : ${liste([...new Set(l.map((o) => o.o))].slice(0, 5))}.`, chemin, racine: '../../', corps: `<div class="cadre etroit"><h1>${esc(p.nom)} : ${p.n} offre${s(p.n)} ouverte${s(p.n)}</h1><div class="boite">${l.map((o) => ligne(o, { href: `../../offre/${o.slug}/` })).join('')}</div><p><a class="btn clair" href="../../index.html?pays=${p.iso}#offres">Filtrer ces offres</a></p></div>` }));
+    await ecrire(chemin, page({ titre: `Emploi ONU et ONG, ${p.nom} : ${p.n} offre${s(p.n)} ouverte${s(p.n)} | ${site.nom}`, desc: `${p.n} offre${s(p.n)} d'emploi de l'ONU, d'ONG et d'institutions internationales : ${p.nom}. Employeurs : ${liste([...new Set(l.map((o) => o.o))].slice(0, 5))}.`, chemin, racine: '../../', corps: `<div class="cadre etroit"><h1 class="avec-dr"><img src="../../drapeaux/${p.iso.toLowerCase()}.svg" width="32" height="24" alt="">${esc(p.nom)} : ${p.n} offre${s(p.n)} ouverte${s(p.n)}</h1><div class="boite">${l.map((o) => ligne(o, { href: `../../offre/${o.slug}/`, racine: '../../' })).join('')}</div><p><a class="btn clair" href="../../index.html?pays=${p.iso}#offres">Filtrer ces offres</a></p></div>` }));
   }
   chemins.push('/pays/', '/a-propos/');
-  await ecrire('/pays/', page({ titre: `Offres d'emploi par pays d'Afrique | ${site.nom}`, desc, chemin: '/pays/', racine: '../', corps: `<div class="cadre"><h1>Offres par pays</h1><ul class="pays-liste">${listes.map((p) => `<li><a href="${p.slug}/">${esc(p.nom)}</a> (${p.n})</li>`).join('')}</ul></div>` }));
+  await ecrire('/pays/', page({ titre: `Offres d'emploi par pays d'Afrique | ${site.nom}`, desc, chemin: '/pays/', racine: '../', corps: `<div class="cadre"><h1>Offres par pays</h1>${Object.entries(REGIONS).map(([k, r]) => [r, listes.filter((p) => p.region === k)]).filter(([, l]) => l.length).map(([r, l]) => `<h2>${esc(r)}</h2><ul class="pays-liste">${l.map((p) => `<li><a href="${p.slug}/"><img src="../drapeaux/${p.iso.toLowerCase()}.svg" width="28" height="21" alt="" loading="lazy"><span>${esc(p.nom)}</span><small>${p.n}</small></a></li>`).join('')}</ul>`).join('')}</div>` }));
   const manuelles = [...new Set(offres.filter((o) => o.id.startsWith('sel-')).map((o) => o.o))].sort((a, b) => a.localeCompare(b, 'fr'));
   await ecrire('/a-propos/', page({ titre: `À propos et sources | ${site.nom}`, desc: site.description, chemin: '/a-propos/', racine: '../', corps: `<div class="cadre texte"><h1>À propos</h1><p>${esc(site.description)}</p>
 <h2>D'où viennent les offres</h2><p>Une lecture automatique parcourt chaque jour les portails de recrutement suivants :</p><ul>${sources.filter((x) => etat[x.id]?.le).map((x) => `<li>${esc(x.nom)}, lu le ${dateFr(etat[x.id].le)}</li>`).join('')}</ul>${manuelles.length ? `<p>D'autres offres sont relevées avec un moteur de recherche, car le site de l'employeur limite la lecture automatique : ${esc(liste(manuelles))}.</p>` : ''}
