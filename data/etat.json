@@ -42,9 +42,10 @@
     "afrique": 61
   },
   "gates": {
-    "ok": false,
-    "erreur": "HTTP 429",
-    "essai": "2026-12-29"
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 8,
+    "afrique": 8
   },
   "hcr": {
     "ok": false,
@@ -110,5 +111,35 @@
     "le": "2026-12-29",
     "recues": 84,
     "afrique": 84
+  },
+  "stc": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 34,
+    "afrique": 34
+  },
+  "boad": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 0,
+    "afrique": 0
+  },
+  "cedeao": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 0,
+    "afrique": 0
+  },
+  "bceao": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 1,
+    "afrique": 1
+  },
+  "uemoa": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 2,
+    "afrique": 2
   }
 }

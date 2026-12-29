@@ -25,15 +25,18 @@ Node 22 ou plus récent.
 
 ## Où changer quoi
 
-- **Ajouter un employeur** : `config/sources.json`. Lecteurs disponibles : `successfactors` (il suffit de l'adresse du portail), `greenhouse`, `workable`, `workday`, `oracle`, `gestmax`, `unicef`.
-- **Ajouter une offre à la main** : `data/selection.json` (elle disparaît seule après sa date limite).
+- **Ajouter un employeur** : `config/sources.json`. Lecteurs disponibles : `successfactors` (il suffit de l'adresse du portail), `greenhouse`, `workable`, `workday`, `oracle`, `gestmax`, `unicef`, et un lecteur propre à la BCEAO (`tzportal`), à l'UEMOA (`uemoa`), à la BOAD (`digitalrecruiters`) et à la CEDEAO (`cedeao`).
+- **Ajouter une offre à la main** : `data/selection.json` (elle disparaît seule après sa date limite, ou 30 jours après la date `vu` si elle n'en a pas).
 - **Nom, adresse, contact** : `config/site.json`.
 - **Règles de lecture** (dates, éligibilité, langues, métiers) : `lib/lecture.mjs`. Ajouter un test dans `test/` à chaque nouvelle règle.
 - **Score et fiches** : `site/commun.js`.
 
 ## Règles suivies
 
-- Lire uniquement ce que chaque site autorise (`robots.txt`), lentement, et s'arrêter s'il demande de ralentir. `careers.un.org`, `afdb.org`, `acted.org` et `savethechildren.net` refusent les robots : leurs offres sont saisies à la main. HCR et Fondation Gates limitent les lectures (erreur 429).
+- Lire uniquement ce que chaque site autorise (`robots.txt`), lentement, et s'arrêter s'il demande de ralentir. `careers.un.org`, `afdb.org` et `acted.org` refusent les robots : leurs offres sont relevées à la main.
+- HCR et Fondation Gates (Workday) affichent parfois un contrôle anti-robot. Le programme fait une tentative par jour, s'arrête dès que le contrôle apparaît et ne change jamais d'outil ou d'identité pour passer. Quand la lecture est acceptée, le plan du site donne toutes les offres ouvertes, puis 20 fiches au plus sont lues lentement.
+- `config/portails.json` : employeurs à consulter directement, montrés sous la liste des offres.
+- UEMOA : son `robots.txt` exclut les robots d'IA et l'aspiration de masse, mais autorise les autres avec 10 secondes entre deux lectures. Ce délai est respecté. Son serveur oublie un certificat intermédiaire : `config/certificats.pem` le fournit, la vérification reste complète (à remplacer s'il change d'autorité).
 - Publier des faits, un court extrait et le lien d'origine, jamais l'annonce entière.
 - Dans le doute, afficher « à vérifier ».
 - Écarter les postes réservés au personnel interne, les offres closes et celles sans date limite de plus de 120 jours.

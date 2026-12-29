@@ -32,10 +32,10 @@ function congo(pays, texte) {
   const cite = ['CD', 'CG'].filter((c) => PAR_ISO[c].villes.some((v) => simple(texte).includes(v)));
   return cite.length === 1 ? cite : pays;
 }
-const CONTRATS = [[/fixed.?term/, 'Durée déterminée'], [/temporary|short.?term|special short/, 'Temporaire'], [/\bintern(ship)?s?\b|\bstage\b/, 'Stage'], [/consult/, 'Consultance'], [/permanent|regular|continuing|indefinite/, 'Longue durée'], [/ungraded|ica|psa|unops/, 'Contrat de service'], [/full.?time/, 'Temps plein']];
+const CONTRATS = [[/fixed.?term|\bcdd\b|contractuel/, 'Durée déterminée'], [/temporary|short.?term|special short/, 'Temporaire'], [/\bintern(ship)?s?\b|\bstage\b/, 'Stage'], [/consult/, 'Consultance'], [/permanent|regular|continuing|indefinite|\bcdi\b|fonctionnaire/, 'Longue durée'], [/ungraded|ica|psa|unops/, 'Contrat de service'], [/full.?time/, 'Temps plein']];
 // « Partnerships Specialist (P-3), TA (364 days), #140004, Kinshasa, DRC » devient « Partnerships Specialist ».
 export function titreNet(t) {
-  const n = t.replace(/^\s*(?:appel [àa] candidatures?\s*[:–-]\s*)?recrutement d.une?(?:\(e\)|[.·]e)?\s+(\p{L})/iu, (_, c) => c.toUpperCase()).replace(/^\s*UN ?Women\s*[:–-]\s*/i, '').replace(/^\s*(?:re-?advert\w*|(?:inter)?national position|expedited|réannonce|vacancy)\s*[:–-]\s*/i, '').replace(/\s*(?:\((?:P|G|NO)\)\s*)?[-–]\s*call for applications?.*$/i, '').replace(/,\s*\d+\s*(?:months?|mois|days|jours)\b.*$/i, '').replace(/\s*[,(–-]*\s*#\s?\d{4,}.*$/, '').replace(/[,\s(–-]+(?:(?:(?:P|D|G|GS|IPSA|NPSA|IICA|LICA)-?\s?\d{1,2}|NO-?\s?[A-E\d])\b).*$/, '').replace(/\s*\((P|G|NO|OS|U)\)\s*$/, '').replace(/\s*[([]\s*(?:open to|ouvert|fixed|nationals? only|re-?advert).*$/i, '').replace(/\s*\(\d{5,}\)/g, '').replace(/\s*[([](?:fixed[- ]term|[FHMX/ ]{3,}|re-?publication)[)\]]/gi, '').replace(/\s+republication$/i, '').replace(/^\d{3}-\d{2}-\d{4}\/\s*GD-\w+\/\s*/i, '').replace(/[\s,–:-]+$/, '').replace(/^[A-Z/ ]{8,}$/, (c) => c[0] + c.slice(1).toLowerCase()).trim();
+  const n = t.replace(/^\s*(?:appel [àa] candidatures?\s*[:–-]\s*)?recrutement d.une?(?:\(e\)|[.·]e)?\s+(\p{L})/iu, (_, c) => c.toUpperCase()).replace(/^\s*UN ?Women\s*[:–-]\s*/i, '').replace(/^\s*(?:re-?advert\w*|(?:inter)?national position|expedited|réannonce|vacancy)\s*[:–-]\s*/i, '').replace(/\s*(?:\((?:P|G|NO)\)\s*)?[-–]\s*call for applications?.*$/i, '').replace(/,\s*\d+\s*(?:months?|mois|days|jours)\b.*$/i, '').replace(/\s*[,(–-]*\s*#\s?\d{4,}.*$/, '').replace(/[,\s(–-]+(?:(?:(?:P|D|G|GS|IPSA|NPSA|IICA|LICA)-?\s?\d{1,2}|NO-?\s?[A-E\d])\b).*$/, '').replace(/\s*\((P|G|NO|OS|U)\)\s*$/, '').replace(/\s*[([]\s*(?:open to|ouvert|fixed|nationals? only|re-?advert).*$/i, '').replace(/\s*\((?:\d{5,}|\d{1,2})\)/g, '').replace(/\s*[([](?:fixed[- ]term|[FHMX/ ]{3,}|re-?publication)[)\]]/gi, '').replace(/\s+republication$/i, '').replace(/^\d{3}-\d{2}-\d{4}\/\s*GD-\w+\/\s*/i, '').replace(/[\s,–:-]+$/, '').replace(/^[A-Z/ ]{8,}$/, (c) => c[0] + c.slice(1).toLowerCase()).trim();
   const r = majuscules(n.length >= 4 ? n : t);
   return r.length > 130 ? `${r.slice(0, 130).replace(/\s+\S*$/, '')}…` : r;
 }
@@ -57,21 +57,23 @@ async function principal() {
     const anciennes = par.get(s.id) ?? [];
     if (choix.length && !choix.includes(s.id)) return anciennes;
     const parRef = new Map(anciennes.map((o) => [o.ref, o]));
-    const limite = new Date(Date.now() - RELIRE * 864e5).toISOString().slice(0, 10);
+    const limite = new Date(Date.now() - (s.relire ?? RELIRE) * 864e5).toISOString().slice(0, 10);
     const connus = new Set([...anciennes.filter((o) => o.lu > limite).map((o) => o.ref), ...(ignorees[s.id] ?? [])]);
     try {
       const cache = new URL(`${s.id}.json`, CACHE), garde = await json(cache, []);
       const brutes = rejouer ? garde : await LECTEURS[s.lecteur](s, connus);
       if (!rejouer) { const g = new Map(garde.map((b) => [b.ref, b])); await writeFile(cache, JSON.stringify(brutes.map((b) => (b.connu ? g.get(b.ref) ?? b : b)))); }
       // Une source qui répond « zéro » d'un coup est presque toujours en panne : on garde ses offres.
-      if (!brutes.length && anciennes.length > 3) throw new Error('aucune annonce reçue');
+      if (!brutes.length && anciennes.length > 3 && !s.peutEtreVide) throw new Error('aucune annonce reçue');
       const rejets = [];
       let offres = brutes.map((b) => {
         const vieux = parRef.get(b.ref);
         if (b.connu) { if (!vieux && !b.echec) rejets.push(b.ref); return vieux; }
+        // Fiche pas encore ouverte : on garde les détails déjà connus, et elle reste à lire (`lu` vide).
+        if (b.bref && vieux?.lu) return vieux;
         const n = normaliser(b, s);
         if (!n) rejets.push(b.ref);
-        return n && { ...n, s: s.id, ref: b.ref, vu: vieux?.vu ?? aujourdhui, lu: rejouer ? vieux?.lu ?? aujourdhui : aujourdhui };
+        return n && { ...n, s: s.id, ref: b.ref, vu: vieux?.vu ?? aujourdhui, lu: b.bref ? '' : rejouer ? vieux?.lu || aujourdhui : aujourdhui };
       }).filter(Boolean);
       if (s.bilingue) {
         // Même poste publié en français et en anglais, avec deux numéros qui se suivent (écart de 100) : on garde le français.

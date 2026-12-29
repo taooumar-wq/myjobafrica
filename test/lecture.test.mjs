@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as L from '../lib/lecture.mjs';
 import { paysDans } from '../lib/pays.mjs';
 import { titreNet, normaliser } from '../collecte.mjs';
+import { brefWorkday, postesCedeao } from '../sources/index.mjs';
 const eq = assert.deepEqual;
 
 test('pays : les noms longs passent avant les courts', () => {
@@ -56,6 +57,16 @@ test('titres et texte', () => {
   eq(titreNet('Recrutement d’un(e) expert(e) en finances'), 'Expert(e) en finances');
   eq(titreNet('CONSULTANT(E) INTERNATIONAL(E) DE TERRAIN'), 'Consultant(e) international(e) de terrain');
   assert(L.extrait(`${'Mission très utile pour les équipes de terrain et leurs partenaires. '.repeat(40)}`).length <= 341);
+});
+test('offre lue dans la seule adresse (HCR, Gates)', () => {
+  const b = brefWorkday('https://unhcr.wd3.myworkdayjobs.com/External/job/Dakar-RB-Senegal/Senior-PSP-Assistant--Donor-Care-_JR2669549-1', 'JR2669549-1');
+  eq([b.titre, b.lieu, b.pays, b.ref], ['Senior PSP Assistant, Donor Care', 'Dakar', ['SN'], 'JR2669549-1']);
+  eq(brefWorkday('https://x/External/job/Ghz-Beida-Chad/Driver_1', '1').lieu, 'Ghz Beida'); eq(brefWorkday('https://x/a/job/Bangui-Central-African-Republic/Driver_1', '1').lieu, 'Bangui');
+});
+test('postes ouverts de la CEDEAO', () => {
+  const p = postesCedeao('<a href="https://www.ecowas.int/careers/">x</a><div><h3><a href="https://www.ecowas.int/jobs/it-assistant-2/">IT Assistant</a></h3><p>Closing date: 05/11/2026</p><a href="https://www.ecowas.int/jobs/it-assistant-2/">Read more</a></div>');
+  eq(p, [{ ref: 'it-assistant-2', url: 'https://www.ecowas.int/jobs/it-assistant-2/', titre: 'IT Assistant', fin: '2026-11-05' }]);
+  eq(postesCedeao('<div>No Job Available!</div>'), []);
 });
 test('normaliser : pays, titre et refus hors Afrique', () => {
   const s = { id: 'x', nom: 'X', famille: 'onu' };

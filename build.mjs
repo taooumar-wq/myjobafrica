@@ -9,16 +9,20 @@ await cp(ici('site/'), ici('public/'), { recursive: true });
 await cp(ici('lib/pays.mjs'), ici('public/pays.js')); await cp(ici('lib/metiers.mjs'), ici('public/metiers.js'));
 const { FAMILLES, LANGUE, METIERS, TYPES, dateFr, esc, fiche, ligne, liste, nomPays, lieu, ouverte, tableau } = await import('./public/commun.js');
 
-const site = await json('config/site.json'), sources = await json('config/sources.json'), etat = await json('data/etat.json', {});
+const site = await json('config/site.json'), sources = await json('config/sources.json'), etat = await json('data/etat.json', {}), portails = await json('config/portails.json', []);
 const BASE = (process.env.BASE ?? '').replace(/\/$/, ''), URL_SITE = (process.env.SITE_URL ?? site.url).replace(/\/$/, '');
 const maintenant = new Date();
 const AGE_MAX = 120; // une offre sans date limite disparaît après 120 jours : elle est probablement pourvue
+const AGE_MAIN = 30; // relevée à la main, elle disparaît après 30 jours : aucun robot ne vérifie qu'elle est encore ouverte
 
+const main = (o) => o.id.startsWith('sel-'), poste = (o) => { const u = new URL(o.u); return `${u.host} ${u.pathname.split('/').filter(Boolean).pop()?.replace(/^.*_/, '').replace(/-\d{1,2}$/, '')}`; };
 /** Offres publiables : ouvertes, pas trop vieilles, sans doublon. */
 export function publiables(toutes, d = new Date()) {
-  const vus = new Set(), limite = new Date(d - AGE_MAX * 864e5).toISOString().slice(0, 10);
+  const vus = new Set(), limite = (o) => new Date(d - (main(o) ? AGE_MAIN : AGE_MAX) * 864e5).toISOString().slice(0, 10);
+  // Même poste relevé à la main et par le robot : on garde le plus complet, c'est-à-dire le robot dès qu'il a lu la fiche.
+  const auto = new Map(toutes.filter((o) => !main(o)).map((o) => [poste(o), o])), doublons = new Set(toutes.filter((o) => main(o) && auto.has(poste(o))).map((o) => { const a = auto.get(poste(o)); return a.d || a.fin ? o : a; }));
   return toutes.filter((o) => {
-    if (!ouverte(o, d) || (!o.fin && (o.pub ?? o.vu ?? '9') < limite)) return false;
+    if (doublons.has(o) || !ouverte(o, d) || (!o.fin && (o.pub ?? o.vu ?? '9') < limite(o))) return false;
     const cle = [simple(o.t).replace(/[^a-z0-9]/g, ''), simple(o.o), [...o.p].sort(), simple(o.v), o.fin].join('|');
     return !vus.has(cle) && vus.add(cle);
   });
@@ -66,7 +70,7 @@ await ecrire('/', page({ titre: APERCU ? 'MyJobAfrica' : `${site.nom} : emplois 
 <div data-vue="offres" class="cadre" hidden><div id="outils"><h1 id="compte" aria-live="polite">${NB} offres ouvertes</h1>
 <div class="champs"><input id="q" aria-label="Rechercher" placeholder="Métier, organisation, ville" autocomplete="off"><select id="pays" aria-label="Pays">${options("Toute l'Afrique")}</select><select id="metier" aria-label="Métier"><option value="">Tous les métiers</option>${METIERS.map((m, i) => [m, i, compte((o) => o.m.includes(i))]).filter((x) => x[2]).map(([m, i, n]) => `<option value="${i}">${esc(m)} (${n})</option>`).join('')}</select><select id="tri" aria-label="Trier"><option value="score">Selon mon profil</option><option value="recent">Plus récentes</option><option value="fin">Clôture la plus proche</option></select></div>
 <div class="puces">${puce('eligible', 'Je suis éligible')}${puce('recent', 'Publiées cette semaine')}${puce('vite', 'Clôture sous 7 jours')}${Object.entries(FAMILLES).map(([k, n]) => puce(`fam:${k}`, n)).join('')}${puce('type:consultance', 'Consultance')}${puce('type:stage', 'Stage ou volontariat')}</div></div>
-<div class="deux"><div id="colonne"><div id="liste" class="boite">${[...offres].sort((a, b) => (b.pub ?? '').localeCompare(a.pub ?? '')).slice(0, 20).map((o) => ligne(o)).join('')}</div><button id="plus" class="btn clair">Afficher plus d'offres</button></div><article id="detail" class="fiche" hidden></article></div></div>
+<div class="deux"><div id="colonne"><div id="liste" class="boite">${[...offres].sort((a, b) => (b.pub ?? '').localeCompare(a.pub ?? '')).slice(0, 20).map((o) => ligne(o)).join('')}</div><button id="plus" class="btn clair">Afficher plus d'offres</button>${portails.length ? `<p class="note">Ces employeurs limitent la lecture automatique : seule une partie de leurs offres figure ici. Voir toutes les leurs : ${portails.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.nom)}</a>`).join(', ')}.</p>` : ''}</div><article id="detail" class="fiche" hidden></article></div></div>
 <div data-vue="suivi" class="cadre" hidden><h1>Mes candidatures</h1><div id="suivis"></div><p class="note">Votre suivi reste sur cet appareil. Il n'est envoyé nulle part.</p></div>
 <div data-vue="profil" class="cadre" hidden><div class="profil"><div><div><h1>Mon profil</h1><p class="note">Vos réponses restent sur cet appareil. Le classement change à chaque réponse.</p></div>
 <fieldset><legend>Mes métiers</legend><div class="puces">${METIERS.slice(0, -1).map((m, i) => `<button class="puce" data-metier="${i}" aria-pressed="false">${esc(m)}</button>`).join('')}</div></fieldset>
