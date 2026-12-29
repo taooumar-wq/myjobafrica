@@ -1,0 +1,14 @@
+{
+  "name": "myjobafrica",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Offres d'emploi de l'ONU, des ONG et des institutions en Afrique",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "collecte": "node collecte.mjs",
+    "build": "node build.mjs",
+    "test": "node --test",
+    "apercu": "node apercu.mjs"
+  }
+}

@@ -1,0 +1,11 @@
+[
+  { "id": "unicef", "nom": "UNICEF", "famille": "onu", "lecteur": "unicef", "site": "https://jobs.unicef.org" },
+  { "id": "hcr", "nom": "HCR", "famille": "onu", "lecteur": "workday", "hote": "unhcr.wd3.myworkdayjobs.com", "site": "External" },
+  { "id": "oim", "nom": "OIM", "famille": "onu", "lecteur": "oracle", "hote": "fa-evlj-saasfaprod1.fa.ocs.oraclecloud.com", "site": "CX_1001" },
+  { "id": "pnud", "nom": "PNUD", "famille": "onu", "lecteur": "oracle", "hote": "estm.fa.em2.oraclecloud.com", "site": "CX_1" },
+  { "id": "oaf", "nom": "One Acre Fund", "famille": "ong", "lecteur": "greenhouse", "compte": "oneacrefund" },
+  { "id": "gd", "nom": "GiveDirectly", "famille": "ong", "lecteur": "greenhouse", "compte": "givedirectly" },
+  { "id": "educate", "nom": "Educate!", "famille": "ong", "lecteur": "greenhouse", "compte": "educate" },
+  { "id": "mdm", "nom": "Médecins du Monde", "famille": "ong", "lecteur": "workable", "compte": "medecins-du-monde" },
+  { "id": "gates", "nom": "Fondation Gates", "famille": "ong", "lecteur": "workday", "hote": "gatesfoundation.wd1.myworkdayjobs.com", "site": "Gates", "finOuverte": true }
+]

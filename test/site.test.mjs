@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+const racine = new URL('../', import.meta.url);
+execFileSync(process.execPath, ['build.mjs'], { cwd: racine });
+const { noter, fiche, restants } = await import('../public/commun.js');
+const offres = JSON.parse(await readFile(new URL('public/offres.json', racine)));
+const pr = { m: [0], x: 5, nat: 'BF', res: 'BJ', lg: ['fr'] };
+const base = { id: 'a', t: 'T', o: 'O', f: 'ong', type: 'emploi', g: '', ct: '', v: '', p: ['BJ'], fin: '2099-01-01', m: [0], x: 5, l: ['fr'], e: { k: 'tous' }, u: 'https://x.org', r: '', d: '', dl: 'fr', c: '' };
+
+test('score : maximum, nationalité, langue', () => {
+  assert.equal(noter(base, pr).total, 100);
+  assert(noter({ ...base, e: { k: 'seul', pays: ['BJ'] } }, pr).bloque); assert(!noter({ ...base, e: { k: 'seul', pays: ['BJ'], res: true } }, pr).bloque);
+  assert(noter({ ...base, e: { k: 'sauf', pays: ['BF'] } }, pr).bloque); assert(noter({ ...base, e: { k: 'ua' } }, { ...pr, nat: 'XX', res: 'XX' }).bloque);
+  assert.equal(noter({ ...base, l: ['en'] }, pr).total, 90);
+});
+test('le contenu des annonces est échappé', () => {
+  const h = fiche({ ...base, t: '<img src=x onerror=alert(1)>', d: '<script>1</script>', u: 'javascript:alert(1)' }, { pr });
+  assert(!/<img|<script|href="javascript/.test(h));
+});
+test('jours restants', () => { assert.equal(restants('2027-01-01', new Date(2026, 11, 31, 23)), 1); assert.equal(restants(null), null); });
+test('toutes les offres publiées sont complètes et ouvertes', () => {
+  assert(offres.length > 0);
+  for (const o of offres) { assert(o.t && o.o && o.p.length && o.m.length && /^https:\/\//.test(o.u), o.id); assert(o.fin === null || restants(o.fin) >= 0, o.id); assert(o.d.length <= 600, `${o.id} : extrait trop long`); noter(o, pr); }
+  assert.equal(new Set(offres.map((o) => o.id)).size, offres.length);
+});
+test('chaque offre a sa page et aucun lien interne n’est cassé', async () => {
+  const pages = await readdir(new URL('public/offre/', racine)); assert.equal(pages.length, offres.length);
+  for (const p of ['public/pays/index.html', 'public/a-propos/index.html', 'public/index.html', `public/offre/${pages[0]}/index.html`]) {
+    const h = await readFile(new URL(p, racine), 'utf8');
+    for (const [, l] of h.matchAll(/(?:href|src)="([^"#?]+)[^"]*"/g)) if (!/^https?:/.test(l)) await readFile(new URL(l.endsWith('/') ? `${l}index.html` : l, new URL(p, racine)));
+  }
+});

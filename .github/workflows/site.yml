@@ -1,0 +1,67 @@
+name: Collecte et mise en ligne
+on:
+  schedule:
+    - cron: '37 4 * * *' # chaque jour à 4 h 37 UTC
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: site
+  cancel-in-progress: false
+jobs:
+  offres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Lire les nouvelles offres
+        if: github.event_name != 'push'
+        run: node collecte.mjs
+      - name: Tester
+        run: node --test
+      - name: Enregistrer les offres
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "Offres du $(date -u +%F)" && git pull --rebase && git push)
+  publier:
+    needs: offres
+    # GitHub Pages est gratuit pour un dépôt public seulement.
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.mise-en-ligne.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Construire le site
+        run: node build.mjs
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+          BASE: ${{ steps.pages.outputs.base_path }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: mise-en-ligne
+        uses: actions/deploy-pages@v4

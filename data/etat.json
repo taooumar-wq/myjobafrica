@@ -1,0 +1,54 @@
+{
+  "unicef": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 59,
+    "afrique": 59
+  },
+  "pnud": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 20,
+    "afrique": 14
+  },
+  "educate": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 12,
+    "afrique": 6
+  },
+  "gd": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 24,
+    "afrique": 10
+  },
+  "oaf": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 54,
+    "afrique": 45
+  },
+  "mdm": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 22,
+    "afrique": 7
+  },
+  "oim": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 61,
+    "afrique": 61
+  },
+  "gates": {
+    "ok": false,
+    "erreur": "HTTP 429",
+    "essai": "2026-12-29"
+  },
+  "hcr": {
+    "ok": false,
+    "erreur": "HTTP 429",
+    "essai": "2026-12-29"
+  }
+}
