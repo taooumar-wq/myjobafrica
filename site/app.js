@@ -43,7 +43,7 @@ function peindreOffres() {
   $('#outils').hidden = seul; $('#colonne').hidden = seul; detail.hidden = !cur;
   $('#liste').innerHTML = r.length ? r.slice(0, max).map((o) => ligne(o, { pr, sel: large.matches && o === cur })).join('') : '<div class="rien"><p>Aucune offre ne correspond à cette recherche.</p><button class="btn" data-effacer>Effacer les filtres</button></div>';
   $('#plus').hidden = r.length <= max;
-  if (cur) detail.innerHTML = `${seul ? '<a class="lien retour" href="#offres">Retour aux offres</a>' : ''}${fiche(cur, { pr, suivie: !!suivi[cur.id] })}`;
+  if (cur) detail.innerHTML = `${seul ? '<a class="lien retour" href="#offres">Retour aux offres</a>' : ''}${fiche(cur, { pr, suivie: !!suivi[cur.id], site: new URL('./', location.href).href })}`;
   $$('[data-filtre]').forEach((b) => { const [k, v] = b.dataset.filtre.split(':'); b.setAttribute('aria-pressed', v ? f[k] === v : f[k]); });
   for (const [id, k] of [['#q', 'q'], ['#pays', 'pays'], ['#metier', 'metier']]) if ($(id).value !== f[k]) $(id).value = f[k];
   $('#tri').value = f.tri || (pr ? 'score' : 'recent'); $('#tri option[value=score]').disabled = !pr;
@@ -123,5 +123,9 @@ if (accueil) {
   $('[data-score]').innerHTML = blocScore(o, profil(), racine);
   const b = $('[data-suivre]'); if (suivi[o.id]) { b.setAttribute('aria-pressed', 'true'); b.textContent = 'Suivie'; }
   if (!ouverte(o)) $('#fermee').hidden = false;
+} else if (/\/offre\//.test(location.pathname)) {
+  // Lien partagé dont l'adresse a changé depuis (titre complété) : la fin de l'adresse suffit à retrouver l'offre.
+  const racine = document.body.dataset.racine, fin = location.pathname.split('/').filter(Boolean).pop().split('-').pop();
+  fetch(`${racine}offres.json`).then((r) => r.json()).then((l) => { const c = l.filter((o) => o.slug.split('-').pop() === fin); if (c.length === 1 && /\d/.test(fin)) location.replace(`${racine}offre/${c[0].slug}/`); }).catch(() => {});
 }
 compteur();

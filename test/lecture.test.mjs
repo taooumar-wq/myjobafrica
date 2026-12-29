@@ -74,3 +74,11 @@ test('normaliser : pays, titre et refus hors Afrique', () => {
   eq(normaliser({ ref: '2', titre: 'Driver (G-2), TA, Brazzaville, Congo (the)', pays: ['CD'], corps: '' }, s).t, 'Driver');
   eq(normaliser({ ref: '1', titre: 'Officer', pays: [], corps: '' }, { id: 'x', nom: 'X', famille: 'ong' }), null);
 });
+test('titre court : ni lieu, ni contrat, ni nombre de postes', () => {
+  const c = (t, v, p, o = 'OIM') => L.titreCourt({ t, v, p: [p], o });
+  eq(c('Enumerator (Data and Research Unit) (Affiliated Contract) (Mekele with area coverage of Tigray Region)', 'Mekele', 'ET'), 'Enumerator (Data and Research Unit)');
+  eq(c('Project Associate (CCCM)-Dolo Ado Duty Station-Affiliated Contractor-Required 1 position', 'Dollo Addo', 'ET'), 'Project Associate (CCCM)');
+  eq(c('Administrative Assistant - Local post for Nationals of Egypt - Cairo, Egypt', 'Le Caire', 'EG', 'ONU Femmes'), 'Administrative Assistant');
+  eq(c('Finance Associate Dar es Salaam, Tanzania', 'Dar es Salaam', 'TZ'), 'Finance Associate');
+  eq(c('Manager, Transformation Project Management – HR Data Quality', '', 'KE'), 'Manager, Transformation Project Management – HR Data Quality'); eq(c('Driver', 'Adré', 'TD'), 'Driver');
+});

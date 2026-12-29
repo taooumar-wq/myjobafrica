@@ -4,7 +4,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 const racine = new URL('../', import.meta.url);
 execFileSync(process.execPath, ['build.mjs'], { cwd: racine });
-const { noter, fiche, restants } = await import('../public/commun.js');
+const { noter, fiche, message, restants } = await import('../public/commun.js');
 const offres = JSON.parse(await readFile(new URL('public/offres.json', racine)));
 const pr = { m: [0], x: 5, nat: 'BF', res: 'BJ', lg: ['fr'] };
 const base = { id: 'a', t: 'T', o: 'O', f: 'ong', type: 'emploi', g: '', ct: '', v: '', p: ['BJ'], fin: '2099-01-01', m: [0], x: 5, l: ['fr'], e: { k: 'tous' }, u: 'https://x.org', r: '', d: '', dl: 'fr', c: '' };
@@ -31,4 +31,7 @@ test('chaque offre a sa page et aucun lien interne n’est cassé', async () => 
     const h = await readFile(new URL(p, racine), 'utf8');
     for (const [, l] of h.matchAll(/(?:href|src)="([^"#?]+)[^"]*"/g)) if (!/^https?:/.test(l)) await readFile(new URL(l.endsWith('/') ? `${l}index.html` : l, new URL(p, racine)));
   }
+});
+test('partage WhatsApp : court, un seul lieu, lien de la fiche', () => {
+  assert.equal(message({ ...base, t: 'Enumerator (Data and Research Unit)', o: 'OIM', v: 'Mekele', p: ['ET'], fin: '2027-01-01', slug: 'enumerator-24794' }, 'https://x.org/'), '*Enumerator (Data and Research Unit)*\nOIM, Mekele (Éthiopie)\nDate limite : 1er janvier 2027\nhttps://x.org/offre/enumerator-24794/');
 });

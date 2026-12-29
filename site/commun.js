@@ -54,13 +54,15 @@ export function blocScore(o, pr, racine = '') {
   const n = noter(o, pr);
   return `<div class="score"><div class="tete"><h3>${n.bloque ? "Vous n'êtes pas éligible" : n.total >= 75 ? 'Très proche de votre profil' : n.total >= 55 ? 'Assez proche de votre profil' : 'Éloignée de votre profil'}</h3>${n.bloque ? '' : `<b>${n.total} / 100</b>`}</div>${n.c.map((x) => `<div class="crit"><span>${x.k}</span><i aria-hidden="true"><i style="width:${Math.round((x.pts / x.max) * 100)}%"></i></i><small>${esc(x.n)}</small></div>`).join('')}</div>`;
 }
+/** Texte à partager : le poste, l'employeur et un seul lieu, la date limite, le lien de la fiche. */
+export const message = (o, site) => `*${o.t}*\n${o.o}, ${o.v || nomPays(o.p)}${o.v && o.p.length === 1 ? ` (${nomPays(o.p)})` : ''}\n${o.fin ? `Date limite : ${dateFr(o.fin)}\n` : ''}${o.slug && site ? `${site}offre/${o.slug}/` : o.u}`;
 /** Fiche complète d'une offre. `niveau` : titre h1 sur sa propre page, h2 dans la liste. */
-export function fiche(o, { pr = null, suivie = false, racine = '', niveau = 2 } = {}) {
+export function fiche(o, { pr = null, suivie = false, racine = '', niveau = 2, site = '' } = {}) {
   const n = restants(o.fin), faits = [
     ['Lieu', lieu(o)], ['Contrat', [TYPES[o.type], o.g, o.ct].filter((v, i, a) => v && a.indexOf(v) === i && !(i === 2 && simple(a[0]).includes(simple(v)))).join(', ')],
     ['Clôture', o.fin ? `${dateFr(o.fin)} (${dans(n).toLowerCase()})` : 'Date non affichée'], ['Qui peut postuler', phraseEligible(o)],
     ['Expérience', o.x === null ? "À vérifier dans l'annonce" : `${o.x} an${o.x > 1 ? 's' : ''} ou plus`], ['Langues demandées', o.l ? liste(o.l.map((l) => LANGUE[l])) : "À vérifier dans l'annonce"]];
-  const msg = `${o.t}, ${o.o} (${lieu(o)}).${o.fin ? ` Clôture : ${dateFr(o.fin)}.` : ''} ${o.u}`;
+  const msg = message(o, site);
   return `<h${niveau} class="titre">${esc(o.t)}</h${niveau}><p class="org">${esc(o.o)}</p>
 <dl>${faits.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
 <div class="actions"><a class="btn" href="${lien(o.u)}" target="_blank" rel="noopener">${o.r ? `Voir l'annonce sur ${esc(o.r)}` : 'Postuler sur le site officiel'}</a><button class="btn clair" data-suivre="${esc(o.id)}" aria-pressed="${suivie}">${suivie ? 'Suivie' : 'Suivre'}</button><a class="btn clair" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Partager sur WhatsApp</a></div>

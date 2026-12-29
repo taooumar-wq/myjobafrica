@@ -1,6 +1,7 @@
 // Construit le site statique dans public/. Usage : node build.mjs   (BASE=/depot pour une adresse du type exemple.github.io/depot)
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { PAYS, REGIONS, simple } from './lib/pays.mjs';
+import { titreCourt } from './lib/lecture.mjs';
 
 const ici = (p) => new URL(p, import.meta.url), json = async (p, d) => { try { return JSON.parse(await readFile(ici(p), 'utf8')); } catch (e) { if (e.code === 'ENOENT' && d !== undefined) return d; throw e; } };
 const APERCU = process.argv.includes('--apercu');
@@ -32,7 +33,7 @@ export function publiables(toutes, d = new Date()) {
   });
 }
 const net = (t, n = 70) => simple(t).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, n).replace(/-$/, '');
-const offres = publiables([...(await json('data/offres.json', [])), ...(await json('data/selection.json', []))], maintenant)
+const offres = publiables([...(await json('data/offres.json', [])), ...(await json('data/selection.json', []))].map((o) => ({ ...o, t: titreCourt(o) })), maintenant)
   .map(({ s, ref, vu, lu, ...o }) => ({ r: '', c: '', dl: 'fr', ...o, slug: `${net(o.t)}-${net(o.v || nomPays(o.p), 24)}-${net(o.id, 90).split('-').at(-1).slice(-10)}` }));
 if (!offres.length) throw new Error('Aucune offre à publier : construction arrêtée pour ne pas mettre en ligne un site vide.');
 const fin = (o) => o.fin ?? '9999';
@@ -40,12 +41,12 @@ offres.sort((a, b) => fin(a).localeCompare(fin(b)) || a.id.localeCompare(b.id));
 const compte = (f) => offres.filter(f).length, NB = offres.length, s = (n) => (n > 1 ? 's' : '');
 const pays = PAYS.map((p) => ({ ...p, slug: net(p.nom), n: compte((o) => o.p.includes(p.iso)) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 
-function page({ titre, desc, chemin, corps, racine, actif = '', tete = '' }) {
+function page({ titre, desc, partage = titre, resume = desc, chemin, corps, racine, actif = '', tete = '' }) {
   const app = `${racine}index.html`, nav = [['offres', 'Offres'], ['suivi', 'Suivi<span data-nb-suivi></span>'], ['profil', 'Profil']].map(([k, v]) => `<a href="${actif === 'app' ? '' : racine || './'}#${k}" data-nav="${k}">${v}</a>`).join('');
   return `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>${esc(titre)}</title>${APERCU ? '<meta name="claude:search" content="Site d\'offres d\'emploi en Afrique : ONU, ONG, institutions régionales et internationales. On cherche par métier et pays, on crée son profil pour voir un score, on suit ses candidatures.">' : ''}
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#0b4a40">
-${APERCU ? '' : `<link rel="canonical" href="${URL_SITE}${chemin}"><meta property="og:title" content="${esc(titre)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:url" content="${URL_SITE}${chemin}"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="${esc(site.nom)}"><link rel="alternate" type="application/rss+xml" title="Nouvelles offres" href="${racine}flux.xml">
+${APERCU ? '' : `<link rel="canonical" href="${URL_SITE}${chemin}"><meta property="og:title" content="${esc(partage)}"><meta property="og:description" content="${esc(resume)}"><meta property="og:type" content="website"><meta property="og:url" content="${URL_SITE}${chemin}"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="${esc(site.nom)}"><link rel="alternate" type="application/rss+xml" title="Nouvelles offres" href="${racine}flux.xml">
 `}<link rel="icon" href="${racine}icone.svg" type="image/svg+xml"><link rel="preload" href="${racine}polices/bricolage.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${racine}style.css">${tete}</head>
 <body${APERCU ? ' class="apercu-seul"' : ''} data-racine="${racine}">
 <header class="barre"><div><a class="logo" href="${actif === 'app' ? '#accueil' : app}">${esc(site.nom)}</a><nav class="haut-nav" aria-label="Navigation principale">${nav}</nav></div></header>
@@ -82,7 +83,7 @@ await ecrire('/', page({ titre: APERCU ? 'MyJobAfrica' : `${site.nom} : emplois 
 <div class="paire"><label>Nationalité<select id="nat">${nations}</select></label><label>Pays de résidence<select id="res">${nations}</select></label></div>
 <fieldset><legend>Langues de travail</legend><div class="puces">${Object.entries(LANGUE).map(([k, n]) => `<button class="puce" data-langue="${k}" aria-pressed="false">${n[0].toUpperCase()}${n.slice(1)}</button>`).join('')}</div></fieldset></div>
 <aside id="resultat" aria-live="polite"></aside></div></div>` }));
-await writeFile(ici('public/offres.json'), `[\n${offres.map(({ slug, ...o }) => JSON.stringify(o)).join(',\n')}\n]\n`);
+await writeFile(ici('public/offres.json'), `[\n${offres.map((o) => JSON.stringify(o)).join(',\n')}\n]\n`);
 await writeFile(ici('public/icone.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0b4a40"/><path d="M7 23V9h3.6L16 17l5.4-8H25v14h-3.7v-8L16 22.600l-5.300-7.600v8z" fill="#ffc93c"/></svg>');
 
 if (!APERCU) {
@@ -90,7 +91,7 @@ if (!APERCU) {
   for (const o of offres) {
     const { slug, ...donnees } = o, chemin = `/offre/${slug}/`;
     chemins.push(chemin);
-    await ecrire(chemin, page({ titre: `${o.t}, ${o.o}, ${lieu(o)} | ${site.nom}`, desc: `${TYPES[o.type]} chez ${o.o} (${lieu(o)}).${o.fin ? ` Date limite : ${dateFr(o.fin)}.` : ''} Conditions, langues demandées et lien vers l'annonce.`, chemin, racine: '../../', corps: `<div class="cadre etroit"><a class="lien" href="../../index.html#offres">Toutes les offres</a><p id="fermee" class="alerte" hidden>La date limite de cette offre est passée.</p><article class="fiche">${fiche(o, { racine: '../../index.html', niveau: 1 })}</article></div><script type="application/json" id="offre-json">${JSON.stringify(donnees).replace(/</g, '\\u003c')}</script>` }));
+    await ecrire(chemin, page({ titre: `${o.t}, ${o.o}, ${lieu(o)} | ${site.nom}`, desc: `${TYPES[o.type]} chez ${o.o} (${lieu(o)}).${o.fin ? ` Date limite : ${dateFr(o.fin)}.` : ''} Conditions, langues demandées et lien vers l'annonce.`, partage: o.t, resume: 'Conditions, langues demandées et lien officiel pour postuler.', chemin, racine: '../../', corps: `<div class="cadre etroit"><a class="lien" href="../../index.html#offres">Toutes les offres</a><p id="fermee" class="alerte" hidden>La date limite de cette offre est passée.</p><article class="fiche">${fiche(o, { racine: '../../index.html', niveau: 1, site: `${URL_SITE}/` })}</article></div><script type="application/json" id="offre-json">${JSON.stringify(donnees).replace(/</g, '\\u003c')}</script>` }));
   }
   const listes = pays.filter((p) => p.n);
   for (const p of listes) {
