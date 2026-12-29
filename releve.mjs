@@ -33,7 +33,7 @@ export function verifier(b, auj) {
   if (b.fin && !fin) return { refus: 'date limite illisible' };
   if (fin && (fin < auj || fin > plus(auj, 365))) return { refus: 'date limite passée ou trop lointaine' };
   if (!fin && pub && pub < plus(auj, -60)) return { refus: 'ancienne et sans date limite' };
-  const g = L.grade(b.grade ?? '') ?? '', ref = u.pathname.match(/_([A-Z]+\d+)(?:-\d+)?$/)?.[1] ?? u.pathname.match(/-(\d{4,})\/?$/)?.[1] ?? `${t} ${b.ville ?? p[0]}`;
+  const g = L.grade(String(b.grade ?? '').trim().replace(/^(GS?|P|D|NO)\s?-?\s?([A-E\d])$/i, (_, a, n) => `${a}-${n}`.toUpperCase())) ?? '', ref = u.pathname.match(/_([A-Z]+\d+)(?:-\d+)?$/)?.[1] ?? u.pathname.match(/-(\d{4,})\/?$/)?.[1] ?? `${t} ${b.ville ?? p[0]}`;
   return { offre: {
     id: `sel-${b.employeur}-${simple(ref).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)}`.toLowerCase(), t, o: e.nom, f: e.f, type: ['emploi', 'consultance', 'stage'].includes(b.type) ? b.type : L.type(t, b.contrat ?? ''),
     g, ct: court(b.contrat, 40), v: p.length > 1 ? '' : court(b.ville, 30), p, fin, pub, m: L.metiers(t), x: Number.isInteger(b.x) && b.x > 0 && b.x <= 15 ? b.x : null,
