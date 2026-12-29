@@ -11,3 +11,8 @@ test('relevé : pas de doublon, et retrait de ce qui est clos ou perdu de vue', 
   const r = fusionner([vieux, { ...o, id: 'x', u: 'https://a.b/1', t: 'Clos', fin: '2026-12-29' }, { ...o, id: 'y', u: 'https://a.b/2', t: 'Perdu', fin: null, vu: '2026-12-01' }], [o], auj);
   assert.deepEqual(r.selection.map((x) => [x.id, x.fin, x.vu]), [['sel-ancien', '2027-01-08', auj]]); assert.deepEqual(r.bilan, { ajoutees: 0, confirmees: 1, retirees: 2 });
 });
+test('relevé : une date ambiguë ne ferme pas l’offre, et l’avertissement part quand la date est sûre', () => {
+  const o = verifier({ ...b, fin: undefined, dateDouteuse: '03/01/2027' }, auj).offre; assert.equal(o.fin, null); assert.match(o.c, /03\/01\/2027/);
+  const r = fusionner([{ ...verifier(b, auj).offre, c: 'Master.' }], [o], auj).selection[0]; assert.equal(r.fin, null); assert.match(r.c, /attendre\. Master\.$/);
+  const s = fusionner([r], [verifier(b, auj).offre], auj).selection[0]; assert.equal(s.fin, '2027-01-08'); assert.equal(s.c, 'Master.');
+});

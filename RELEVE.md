@@ -11,6 +11,8 @@ Ces sites refusent les robots. On trouve leurs offres avec un moteur de recherch
    - Compléter au besoin avec `unjobnet.org`, `untalent.org`, `impactpool.org` ou `reliefweb.int`.
 3. Noter dans un fichier temporaire, hors du dépôt, une liste JSON au format décrit en tête de `releve.mjs`.
    - N'écrire que ce que le résultat de recherche dit clairement. Pas de date limite lisible : ne pas mettre `fin`. Ne jamais deviner.
+   - Date en chiffres dont le jour et le mois sont tous deux ≤ 12 (« 3/1/2027 ») : ne pas mettre `fin`, écrire la date telle quelle dans `dateDouteuse`.
+   - `url` : la fiche précise du poste chaque fois qu'elle apparaît dans les résultats, sinon la page des offres de l'employeur.
    - `resume` et `conditions` : une ou deux phrases en français, avec ses propres mots, jamais le texte de l'annonce.
    - Remettre aussi les offres déjà connues et toujours affichées : cela confirme qu'elles sont ouvertes.
    - Écarter une offre dont la date est passée, une offre interne ou hors d'Afrique.

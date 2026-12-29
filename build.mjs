@@ -20,7 +20,11 @@ const main = (o) => o.id.startsWith('sel-'), poste = (o) => { const u = new URL(
 export function publiables(toutes, d = new Date()) {
   const vus = new Set(), limite = (o) => new Date(d - (main(o) ? AGE_MAIN : AGE_MAX) * 864e5).toISOString().slice(0, 10);
   // Même poste relevé à la main et par le robot : on garde le plus complet, c'est-à-dire le robot dès qu'il a lu la fiche.
-  const auto = new Map(toutes.filter((o) => !main(o)).map((o) => [poste(o), o])), doublons = new Set(toutes.filter((o) => main(o) && auto.has(poste(o))).map((o) => { const a = auto.get(poste(o)); return a.d || a.fin ? o : a; }));
+  const titre = (o) => `${simple(o.o)} ${simple(o.t).replace(/[^a-z0-9]/g, '')} ${[...o.p].sort()} ${simple(o.v)}`;
+  const auto = new Map(), doublons = new Set();
+  toutes = toutes.map((o) => ({ ...o })); // copie : la date trouvée par recherche complète l'offre du robot sans toucher aux données
+  for (const o of toutes) if (!main(o)) { auto.set(titre(o), o); auto.set(poste(o), o); }
+  for (const o of toutes) if (main(o)) { const a = auto.get(poste(o)) ?? auto.get(titre(o)); if (!a) continue; if (!a.d) { doublons.add(a); o.u = a.u; } else { doublons.add(o); a.fin ??= o.fin; a.c ||= o.c; } }
   return toutes.filter((o) => {
     if (doublons.has(o) || !ouverte(o, d) || (!o.fin && ((main(o) ? o.vu : o.pub ?? o.vu) ?? '9') < limite(o))) return false;
     const cle = [simple(o.t).replace(/[^a-z0-9]/g, ''), simple(o.o), [...o.p].sort(), simple(o.v), o.fin].join('|');
