@@ -42,4 +42,6 @@ Node 22 ou plus récent.
 - `data/ignorees.json` retient les annonces hors sujet pour ne pas les rouvrir chaque jour. Le vider si une règle de tri change.
 - Une source en panne garde ses offres de la veille. L'état de chaque source est dans `data/etat.json`.
 
+Design : étiquettes, vignettes, drapeaux et icônes d'après [Tabler](https://github.com/tabler/tabler), ombres et espacements d'après [Open Props](https://github.com/argyleink/open-props), licences MIT dans `site/licences.txt`. Les couleurs se changent en tête de `site/style.css`.
+
 Polices : Bricolage Grotesque et Inter, licence OFL (textes dans `site/polices/`).

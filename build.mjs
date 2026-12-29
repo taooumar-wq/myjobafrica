@@ -45,7 +45,7 @@ function page({ titre, desc, partage = titre, resume = desc, chemin, corps, raci
   const app = `${racine}index.html`, nav = [['offres', 'Offres', 'poste'], ['suivi', 'Suivi<span data-nb-suivi></span>', 'suivre'], ['profil', 'Profil', 'profil']].map(([k, v, i]) => `<a href="${actif === 'app' ? '' : racine || './'}#${k}" data-nav="${k}">${ic(i)}<span>${v}</span></a>`).join('');
   return `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>${esc(titre)}</title>${APERCU ? '<meta name="claude:search" content="Site d\'offres d\'emploi en Afrique : ONU, ONG, institutions régionales et internationales. On cherche par métier et pays, on crée son profil pour voir un score, on suit ses candidatures.">' : ''}
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#0b4a40">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#0071a4">
 ${APERCU ? '' : `<link rel="canonical" href="${URL_SITE}${chemin}"><meta property="og:title" content="${esc(partage)}"><meta property="og:description" content="${esc(resume)}"><meta property="og:type" content="website"><meta property="og:url" content="${URL_SITE}${chemin}"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="${esc(site.nom)}"><link rel="alternate" type="application/rss+xml" title="Nouvelles offres" href="${racine}flux.xml">
 `}<link rel="icon" href="${racine}icone.svg" type="image/svg+xml"><link rel="preload" href="${racine}polices/bricolage.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${racine}style.css">${tete}</head>
 <body${APERCU ? ' class="apercu-seul"' : ''} data-racine="${racine}">
@@ -84,7 +84,7 @@ await ecrire('/', page({ titre: APERCU ? 'MyJobAfrica' : `${site.nom} : emplois 
 <fieldset><legend>Langues de travail</legend><div class="puces">${Object.entries(LANGUE).map(([k, n]) => `<button class="puce" data-langue="${k}" aria-pressed="false">${n[0].toUpperCase()}${n.slice(1)}</button>`).join('')}</div></fieldset></div>
 <aside id="resultat" aria-live="polite"></aside></div></div>` }));
 await writeFile(ici('public/offres.json'), `[\n${offres.map((o) => JSON.stringify(o)).join(',\n')}\n]\n`);
-await writeFile(ici('public/icone.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0b4a40"/><path d="M7 23V9h3.6L16 17l5.4-8H25v14h-3.7v-8L16 22.600l-5.300-7.600v8z" fill="#ffc93c"/></svg>');
+await writeFile(ici('public/icone.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0071a4"/><path d="M7 23V9h3.6L16 17l5.4-8H25v14h-3.7v-8L16 22.600l-5.300-7.600v8z" fill="#fff"/></svg>');
 
 if (!APERCU) {
   const chemins = ['/'];
