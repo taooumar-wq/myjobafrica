@@ -7,7 +7,42 @@ import { texte, date, dateLimite, jourUTC } from '../lib/lecture.mjs';
 const ld = (html) => { for (const m of html.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/g)) try { const j = JSON.parse(m[1]); if (j['@type'] === 'JobPosting' || j.title) return j; } catch { /* bloc illisible */ } return null; };
 const locs = (xml) => [...xml.matchAll(/<loc>\s*(.*?)\s*<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
 
+/** Valeur d'une fiche « Libellé : valeur », que la valeur soit sur la même ligne ou la suivante. */
+const champ = (t, noms) => t.match(new RegExp(`(?:^|\\n)\\s*(?:${noms})\\s*:?\\s*\\n?\\s*:?\\s*\\n?\\s*([^\\n]{1,80})`, 'i'))?.[1].trim() ?? '';
+const meta = (h, n) => texte(h.match(new RegExp(`(?:itemprop|property|name)="${n}"[^>]*content="([^"]*)"`))?.[1] ?? '');
+
 export const LECTEURS = {
+  // SAP SuccessFactors : Union africaine, CICR, UNESCO, OIT, Plan International, Enabel, LuxDev…
+  async successfactors(s, connus) {
+    const urls = locs(await lire(`https://${s.hote}/sitemap.xml`)).filter((u) => u.includes('/job/')).map((u) => u.replace(/&apos;/g, "'"));
+    return suite(urls, (u) => u.match(/(\d+)\/?$/)?.[1] ?? u, connus, async (u, ref) => {
+      const html = await lire(u, { delai: 1500 }), page = texte(html), i = html.indexOf('schema.org/JobPosting');
+      const corps = i > 0 ? texte(`<p${html.slice(i)}`) : page, adresse = meta(html, 'streetAddress');
+      const codes = adresse.split(/[,\s]+/).filter((c) => /^[A-Z]{2}$/.test(c) && PAR_ISO[c]);
+      const lieu = adresse.replace(/\s*\([A-Z]{2,4}\)/, '') || champ(page, "Localisation de l'emploi \\(Pays\\)|Job Location \\(Country\\)|Location|Duty Station|Lieu d'affectation");
+      const chemin = decodeURIComponent(u.split('/job/')[1].split('/')[0]), titre = (meta(html, 'og:title') || texte(html.match(/<title>([^<]*)/)?.[1])).replace(/\s*(Job Details|Détails du poste).*$/, '');
+      const pays = [codes, paysDans(lieu), /^[A-Z]{2}\b/.test(adresse) ? [] : paysDans(chemin)].find((l) => l.length) ?? [];
+      const contrat = champ(page, 'Type of contract|Contract type|Type de contrat|Category|Employment Type');
+      return { ref, titre, lieu: pays.length && paysDans(lieu).length ? lieu : '', pays, corps, fin: jourUTC(meta(html, 'validThrough')) ?? dateLimite(page, true), pub: jourUTC(meta(html, 'datePosted')) ?? date(champ(page, 'Date de début de publication|Posting Start Date|Publication date'), true), url: u, contrat, local: /^national$/i.test(contrat), grade: champ(page, 'Grade|Level|Classe').replace(/^(GS?|NO|P|D)\s?-?([A-E\d])\b/, '$1-$2') };
+    });
+  },
+  // GestMax : Expertise France. La liste donne déjà le pays ; seules les fiches africaines sont ouvertes.
+  async gestmax(s, connus) {
+    const vues = new Map();
+    for (let p = 1; p <= 40; p++) {
+      const blocs = (await lire(`https://${s.hote}/search/list/page-${p}`, { delai: 1500 })).split('list-group-item cell').slice(1), avant = vues.size;
+      for (const b of blocs) {
+        const u = b.match(/href="([^"?]*\/(\d+)\/1\/[^"?]*)/), pays = paysDans([...b.matchAll(/class="country">[\s\S]*?<strong>([^<]*)/g)].map((m) => texte(m[1])).join(', '));
+        if (u && pays.length) vues.set(u[2], { u: u[1], pays, titre: texte(b.match(/<h2[^>]*>([\s\S]*?)<span/)?.[1]), contrat: texte(b.match(/listdiv-value">([^<]*)/)?.[1]) });
+        else if (u) vues.set(u[2], null);
+      }
+      if (vues.size === avant) break;
+    }
+    return suite([...vues].filter(([, v]) => v), ([ref]) => ref, connus, async ([, v], ref) => {
+      const page = texte(await lire(v.u, { delai: 1500 })), i = page.indexOf('Description de la mission');
+      return { ref, titre: v.titre, lieu: '', pays: v.pays, corps: i > 0 ? page.slice(i) : page, fin: dateLimite(page, true), pub: date(page.match(/Mis en ligne le\s*:?\s*([\d/]+)/)?.[1] ?? '', true), url: v.u, contrat: /prestation|CDDU/i.test(v.contrat) ? `Consultance ${v.contrat}` : v.contrat };
+    });
+  },
   async greenhouse(s) {
     const { jobs } = await lire(`https://boards-api.greenhouse.io/v1/boards/${s.compte}/jobs?content=true`, { json: true });
     return jobs.map((j) => {
@@ -62,7 +97,7 @@ export const LECTEURS = {
       if (!d) return null;
       const flex = Object.fromEntries((d.requisitionFlexFields ?? []).map((f) => [f.Prompt, f.Value]));
       const corps = texte([d.ExternalDescriptionStr, d.ExternalResponsibilitiesStr, d.ExternalQualificationsStr].filter(Boolean).join('\n'));
-      return { ref, titre: d.Title, lieu: d.PrimaryLocation, pays: [...new Set(codes(r))], corps, secours: texte(d.ShortDescriptionStr), fin: jourUTC(d.ExternalPostedEndDate), pub: d.ExternalPostedStartDate?.slice(0, 10), url: `https://${s.hote}/hcmUI/CandidateExperience/en/sites/${s.site}/job/${ref}`, contrat: flex['Contract Type'] ?? d.RequisitionType ?? '', grade: flex.Grade, org: { UNCDF: 'FENU', UNV: 'Volontaires des Nations Unies' }[flex.Agency] };
+      return { ref, titre: d.Title, lieu: d.PrimaryLocation, pays: [...new Set(codes(r))], corps, secours: texte(d.ShortDescriptionStr), fin: jourUTC(d.ExternalPostedEndDate), pub: d.ExternalPostedStartDate?.slice(0, 10), url: `https://${s.hote}/hcmUI/CandidateExperience/en/sites/${s.site}/job/${ref}`, contrat: flex['Contract Type'] ?? d.RequisitionType ?? '', grade: flex.Grade, org: { UNCDF: 'FENU', UNV: 'Volontaires des Nations Unies', UNWOMEN: 'ONU Femmes', 'UN WOMEN': 'ONU Femmes', UNFPA: 'UNFPA' }[String(flex.Agency).toUpperCase()] };
     });
   },
 };
@@ -72,8 +107,8 @@ async function suite(elements, refDe, connus, fiche) {
   const out = []; let echecs = 0, stop = false;
   for (const e of elements) {
     const ref = refDe(e);
-    if (stop || connus.has(ref)) { out.push({ ref, connu: true }); continue; }
-    try { const r = await fiche(e, ref); if (r) out.push(r); } catch (err) { out.push({ ref, connu: true }); if (err.status === 429 || ++echecs > 5) { stop = true; out.partiel = String(err.message); } }
+    if (stop || connus.has(ref)) { out.push({ ref, connu: true, echec: stop && !connus.has(ref) }); continue; }
+    try { const r = await fiche(e, ref); if (r) out.push(r); } catch (err) { out.push({ ref, connu: true, echec: true }); if (err.status === 429 || ++echecs > 5) { stop = true; out.partiel = String(err.message); } }
   }
   return out;
 }

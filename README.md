@@ -25,7 +25,7 @@ Node 22 ou plus récent.
 
 ## Où changer quoi
 
-- **Ajouter un employeur** : `config/sources.json`. Lecteurs disponibles : `greenhouse`, `workable`, `workday`, `oracle`, `unicef`.
+- **Ajouter un employeur** : `config/sources.json`. Lecteurs disponibles : `successfactors` (il suffit de l'adresse du portail), `greenhouse`, `workable`, `workday`, `oracle`, `gestmax`, `unicef`.
 - **Ajouter une offre à la main** : `data/selection.json` (elle disparaît seule après sa date limite).
 - **Nom, adresse, contact** : `config/site.json`.
 - **Règles de lecture** (dates, éligibilité, langues, métiers) : `lib/lecture.mjs`. Ajouter un test dans `test/` à chaque nouvelle règle.
@@ -33,10 +33,11 @@ Node 22 ou plus récent.
 
 ## Règles suivies
 
-- Lire uniquement ce que chaque site autorise (`robots.txt`), lentement, et s'arrêter s'il demande de ralentir. `careers.un.org` refuse les robots : ses offres sont saisies à la main.
+- Lire uniquement ce que chaque site autorise (`robots.txt`), lentement, et s'arrêter s'il demande de ralentir. `careers.un.org`, `afdb.org`, `acted.org` et `savethechildren.net` refusent les robots : leurs offres sont saisies à la main. HCR et Fondation Gates limitent les lectures (erreur 429).
 - Publier des faits, un court extrait et le lien d'origine, jamais l'annonce entière.
 - Dans le doute, afficher « à vérifier ».
 - Écarter les postes réservés au personnel interne, les offres closes et celles sans date limite de plus de 120 jours.
+- `data/ignorees.json` retient les annonces hors sujet pour ne pas les rouvrir chaque jour. Le vider si une règle de tri change.
 - Une source en panne garde ses offres de la veille. L'état de chaque source est dans `data/etat.json`.
 
 Polices : Bricolage Grotesque et Inter, licence OFL (textes dans `site/polices/`).

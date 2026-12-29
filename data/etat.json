@@ -50,5 +50,65 @@
     "ok": false,
     "erreur": "HTTP 429",
     "essai": "2026-12-29"
+  },
+  "unfpa": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 18,
+    "afrique": 18
+  },
+  "onufemmes": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 13,
+    "afrique": 13
+  },
+  "oit": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 35,
+    "afrique": 10
+  },
+  "ua": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 18,
+    "afrique": 9
+  },
+  "luxdev": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 5,
+    "afrique": 4
+  },
+  "enabel": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 15,
+    "afrique": 15
+  },
+  "plan": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 33,
+    "afrique": 19
+  },
+  "cicr": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 89,
+    "afrique": 14
+  },
+  "unesco": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 77,
+    "afrique": 3
+  },
+  "ef": {
+    "ok": true,
+    "le": "2026-12-29",
+    "recues": 84,
+    "afrique": 84
   }
 }

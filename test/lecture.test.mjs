@@ -16,6 +16,8 @@ test('dates limites', () => {
   eq(L.dateLimite('Application Deadline 30th November, 2026'), '2026-11-30');
   eq(L.dateLimite('Date limite de candidature : 1er février 2027'), '2027-02-01');
   eq(L.dateLimite('Application Deadline 2/10/2027'), null, 'date ambiguë');
+  eq(L.dateLimite('Date limite de candidature\n10/01/2027 23:59', true), '2027-01-10');
+  eq(L.dateLimite('Final date for application:\n05/02/2027', true), '2027-02-05');
   eq(L.dateLimite('Ability to meet deadlines. Founded 3 May 2020'), null);
   eq(L.jourUTC('2027-01-05T04:59:00+00:00'), '2027-01-04'); eq(L.jourUTC('2027-01-05T22:59:00+00:00'), '2027-01-05');
 });
@@ -50,6 +52,9 @@ test('titres et texte', () => {
   eq(titreNet('Partnerships (Reporting) Specialist (P-3), TA (364 days), #140004, Kinshasa, DR of the Congo-WCAR'), 'Partnerships (Reporting) Specialist');
   eq(titreNet('Re-advertisement: Finance Officer (Fixed-Term)'), 'Finance Officer');
   eq(L.texte('&lt;p&gt;A &amp;amp; B&lt;/p&gt;&lt;script&gt;x&lt;/script&gt;'), 'A & B');
+  eq(L.texte('expert&middot;e en march&eacute;s'), 'expert·e en marchés');
+  eq(titreNet('Recrutement d’un(e) expert(e) en finances'), 'Expert(e) en finances');
+  eq(titreNet('CONSULTANT(E) INTERNATIONAL(E) DE TERRAIN'), 'Consultant(e) international(e) de terrain');
   assert(L.extrait(`${'Mission très utile pour les équipes de terrain et leurs partenaires. '.repeat(40)}`).length <= 341);
 });
 test('normaliser : pays, titre et refus hors Afrique', () => {
