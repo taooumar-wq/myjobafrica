@@ -35,7 +35,6 @@ Node 22 ou plus récent.
 
 - Lire uniquement ce que chaque site autorise (`robots.txt`), lentement, et s'arrêter s'il demande de ralentir. `careers.un.org`, `afdb.org` et `acted.org` refusent les robots : leurs offres sont relevées chaque jour par recherche (voir `RELEVE.md`).
 - HCR et Fondation Gates (Workday) affichent parfois un contrôle anti-robot. Le programme fait une tentative par jour, s'arrête dès que le contrôle apparaît et ne change jamais d'outil ou d'identité pour passer. Quand la lecture est acceptée, le plan du site donne toutes les offres ouvertes, puis 20 fiches au plus sont lues lentement.
-- `config/portails.json` : employeurs à consulter directement, montrés sous la liste des offres.
 - UEMOA : son `robots.txt` exclut les robots d'IA et l'aspiration de masse, mais autorise les autres avec 10 secondes entre deux lectures. Ce délai est respecté. Son serveur oublie un certificat intermédiaire : `config/certificats.pem` le fournit, la vérification reste complète (à remplacer s'il change d'autorité).
 - Publier des faits, un court extrait et le lien d'origine, jamais l'annonce entière.
 - Dans le doute, afficher « à vérifier ».
