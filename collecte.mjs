@@ -52,6 +52,8 @@ async function principal() {
   const sources = await json(new URL('config/sources.json', import.meta.url)), rejouer = process.argv.includes('--rejouer'), choix = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   await mkdir(CACHE, { recursive: true });
   const avant = await json(FICHIER, []), etat = await json(ETAT, {}), ignorees = await json(HORS, {});
+  // Second horaire de la journée : il ne sert que si le premier a été sauté.
+  if (process.argv.includes('--si-besoin') && sources.some((s) => etat[s.id]?.ok && etat[s.id].le === aujourdhui)) { console.log('Déjà lu aujourd’hui.'); return; }
   const par = Map.groupBy(avant, (o) => o.s);
   const lues = await Promise.all(sources.map(async (s) => {
     const anciennes = par.get(s.id) ?? [];

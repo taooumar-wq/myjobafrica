@@ -2,6 +2,7 @@ name: Collecte et mise en ligne
 on:
   schedule:
     - cron: '37 4 * * *' # chaque jour à 4 h 37 UTC
+    - cron: '23 9 * * *' # secours, si le premier passage a été sauté par GitHub
   workflow_dispatch:
   push:
     branches: [main]
@@ -23,7 +24,7 @@ jobs:
           node-version: 22
       - name: Lire les nouvelles offres
         if: github.event_name != 'push'
-        run: node collecte.mjs
+        run: node collecte.mjs ${{ github.event_name == 'schedule' && '--si-besoin' || '' }}
       - name: Tester
         run: node --test
       - name: Enregistrer les offres

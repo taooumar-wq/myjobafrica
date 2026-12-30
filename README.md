@@ -7,7 +7,7 @@ Offres d'emploi de l'ONU, des ONG et des institutions régionales et internation
 1. Rendre le dépôt public : **Settings › General › Danger Zone › Change visibility**. L'hébergement gratuit de GitHub l'exige.
 2. **Settings › Pages › Source : GitHub Actions**.
 3. Onglet **Actions › Collecte et mise en ligne › Run workflow**.
-4. Le site est ensuite mis à jour chaque jour à 4 h 37 UTC. Tant que le dépôt est privé, seule la collecte tourne.
+4. Le site est ensuite mis à jour chaque jour à 4 h 37 UTC. GitHub saute parfois un passage : un second horaire (9 h 23 UTC) et le relevé quotidien prennent alors le relais. Tant que le dépôt est privé, seule la collecte tourne.
 5. Domaine : après l'achat, l'indiquer dans **Settings › Pages › Custom domain**.
 
 ## Travailler sur le site
@@ -19,6 +19,7 @@ Node 22 ou plus récent.
 | `node collecte.mjs` | Lit toutes les sources et met à jour `data/offres.json` |
 | `node collecte.mjs oim` | Lit une seule source |
 | `node collecte.mjs --rejouer` | Recalcule les faits à partir du cache local, sans toucher aux sites |
+| `node relance.mjs` | Lance la lecture sur GitHub si elle n'a pas eu lieu aujourd'hui |
 | `node build.mjs` | Construit le site dans `public/` |
 | `node apercu.mjs` | Montre le site sur http://localhost:4173 |
 | `node --test` | Lance les tests |
