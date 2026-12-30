@@ -6,7 +6,7 @@ const racine = new URL('../', import.meta.url);
 execFileSync(process.execPath, ['build.mjs'], { cwd: racine });
 const { noter, fiche, message, restants } = await import('../public/commun.js');
 const offres = JSON.parse(await readFile(new URL('public/offres.json', racine)));
-const { archiver } = await import('../lib/archive.mjs'), { aAnnoncer, bilan, choisir } = await import('../lib/alerte.mjs'), { envoyer, premier } = await import('../alerte.mjs');
+const { archiver } = await import('../lib/archive.mjs'), { aAnnoncer, bilan, choisir } = await import('../lib/alerte.mjs'), { envoyer, premier } = await import('../alerte.mjs'), { couper } = await import('../lib/image.mjs');
 const pr = { m: [0], x: 5, nat: 'BF', res: 'BJ', lg: ['fr'] };
 const base = { id: 'a', t: 'T', o: 'O', f: 'ong', type: 'emploi', g: '', ct: '', v: '', p: ['BJ'], fin: '2099-01-01', m: [0], x: 5, l: ['fr'], e: { k: 'tous' }, u: 'https://x.org', r: '', d: '', dl: 'fr', c: '' };
 
@@ -62,4 +62,11 @@ test('annonce du jour : bonnes offres, variées, sous la limite de Telegram, une
 test('Telegram : le jeton n’apparaît jamais dans une erreur', async () => {
   const vrai = globalThis.fetch; let corps; globalThis.fetch = async (u, r) => { corps = JSON.parse(r.body); return new Response('', { status: 401 }); };
   try { await assert.rejects(envoyer('*A*', { jeton: 'SECRET', canal: '@c' }), (e) => !/SECRET/.test(e.message) && /401/.test(e.message)); assert.deepEqual([corps.chat_id, corps.text], ['@c', 'A']); } finally { globalThis.fetch = vrai; }
+});
+test('aperçu des liens : une image valable et légère par page partagée', async () => {
+  for (const p of ['index.html', `offre/${offres[0].slug}/index.html`, 'pays/index.html', 'metier/finance/index.html']) {
+    const h = await readFile(new URL(`public/${p}`, racine), 'utf8'), u = h.match(/og:image" content="[^"]*\/(apercu\/[^"]+\.png)"/)[1], b = await readFile(new URL(`public/${u}`, racine));
+    assert.equal(b.toString('latin1', 1, 4), 'PNG'); assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [1200, 630]); assert(b.length < 200000, p);
+  }
+  assert(couper('Un titre très long '.repeat(9), 'titre', 960).length > 3); assert.deepEqual(couper('Ọlá 漢 a', 'texte', 960).length, 1);
 });

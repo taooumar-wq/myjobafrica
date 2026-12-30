@@ -16,6 +16,10 @@ Offres d'emploi de l'ONU, des ONG et des institutions régionales et internation
 - **WhatsApp** : il n'existe pas d'accès officiel pour publier automatiquement dans une chaîne. Ouvrir `/nouveautes/`, « Copier le message », puis le coller dans la chaîne. Mettre l'adresse de la chaîne dans `config/site.json` (`whatsapp`) pour afficher le bouton.
 - **Telegram** : créer une chaîne et un robot avec @BotFather, nommer le robot administrateur de la chaîne, puis enregistrer deux secrets dans **Settings › Secrets and variables › Actions** : `TELEGRAM_JETON` et `TELEGRAM_CANAL` (par exemple `@myjobafrica`). Un message part après la première collecte du jour. Adresse publique dans `config/site.json` (`telegram`).
 
+## Images de partage
+
+À la construction, `lib/image.mjs` compose une image par offre et par liste, montrée par WhatsApp quand on partage un lien. Les lettres et les drapeaux viennent de `lib/planche.bin`, à refaire avec `node outils/planche.cjs` (il faut Playwright) seulement si les polices ou les drapeaux changent.
+
 ## Google
 
 - Déclarer le site dans Google Search Console (balise HTML : mettre son code dans `config/site.json`, `google`), puis y envoyer `sitemap.xml`.

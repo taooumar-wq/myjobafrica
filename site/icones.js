@@ -1,5 +1,6 @@
 // Icônes Tabler (licence MIT, voir licences.txt) : seules celles du site, dessinées dans la page.
 const IC = {
+  filtre: '<path d="M4 6h16"/><path d="M7 12h10"/><path d="M10 18h4"/>',
   cherche: '<path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/>',
   lieu: '<path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0"/>',
   horloge: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/>',

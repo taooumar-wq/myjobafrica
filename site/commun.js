@@ -14,7 +14,7 @@ const jour = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
 export const restants = (fin, d = new Date()) => (fin ? Math.round((Date.parse(fin) - jour(d)) / 864e5) : null);
 export const dateFr = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(/^1 /, '1er ');
 export const dans = (n) => (n === null ? 'Date limite non affichée' : n === 0 ? "Clôture aujourd'hui" : n === 1 ? 'Clôture demain' : `${n} jours restants`);
-export const court = (n) => (n === null ? '…' : n === 0 ? 'Jour J' : `J-${n}`);
+export const court = (n) => (n === null ? '…' : n === 0 ? "Aujourd'hui" : n === 1 ? 'Demain' : `${n} jours`);
 export const nomPays = (p) => (p.length > 3 ? `${p.length} pays d'Afrique` : p.map((c) => PAR_ISO[c].nom).join(', '));
 export const lieu = (o) => (o.v ? `${o.v}, ${nomPays(o.p)}` : nomPays(o.p));
 export const liste = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} et ${a.at(-1)}` : a[0] ?? '');
@@ -88,6 +88,6 @@ ${o.c ? `<h3>Ce qui est demandé</h3><p>${esc(o.c)}</p>` : ''}`;
 }
 export function ligne(o, { pr = null, sel = false, href = `#offre-${o.id}`, racine = '' } = {}) {
   const s = pr && noter(o, pr);
-  return `<a class="ligne" href="${esc(href)}"${sel ? ' aria-current="true"' : ''}>${vignette(o)}<span class="q"><b>${esc(o.t)}</b><small class="ou">${drapeau(o, racine)}${esc([o.o, o.g, lieu(o)].filter(Boolean).join(', '))}</small></span><span class="fin">${cloture(o)}${s ? (s.bloque ? '<span class="nonel">Non éligible</span>' : anneau(s.total)) : ''}</span></a>`;
+  return `<a class="ligne" href="${esc(href)}"${sel ? ' aria-current="true"' : ''}>${vignette(o)}<span class="q"><b title="${esc(o.t)}">${esc(o.t)}</b><small class="ou">${drapeau(o, racine)}${esc([o.o, o.g, lieu(o)].filter(Boolean).join(', '))}</small></span><span class="fin">${cloture(o)}${s ? (s.bloque ? '<span class="nonel">Non éligible</span>' : anneau(s.total)) : ''}</span></a>`;
 }
 export const tableau = (os, href = (o) => `#offre-${o.id}`) => os.map((o) => `<a class="depart" href="${esc(href(o))}">${vignette(o)}<span class="q"><b>${esc(o.t)}</b><small class="ou">${drapeau(o, '')}${esc([o.v || nomPays(o.p), o.o].join(', '))}</small></span>${cloture(o)}</a>`).join('');

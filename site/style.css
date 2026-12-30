@@ -61,7 +61,10 @@ select{appearance:none;background:#fff var(--fleche) right 9px center/16px no-re
 .champs>:hover,.profil select:hover{border-color:var(--bord)}
 #q,#q0{background:#fff var(--loupe) 11px center/17px no-repeat;padding-left:36px}
 .champs{display:flex;flex-wrap:wrap;gap:var(--size-2)}
-.champs input{flex:3 1 220px}
+.cherche-ligne{display:flex;gap:var(--size-2)}
+.cherche-ligne input{flex:1;min-width:0;min-height:38px;border:1px solid var(--trait);border-radius:var(--radius-2);padding-right:11px;box-shadow:var(--shadow-1)}
+#ouvrir-filtres{display:none}
+#filtres{display:flex;flex-direction:column;gap:9px}
 .champs select{flex:1 1 150px}
 ::placeholder{color:#66757f;opacity:1}
 
@@ -99,11 +102,18 @@ select{appearance:none;background:#fff var(--fleche) right 9px center/16px no-re
 .depart{display:flex;align-items:center;gap:11px;padding:9px 12px;background:#fff;border:1px solid var(--trait);border-radius:var(--radius-3);box-shadow:var(--shadow-1);color:var(--encre);text-decoration:none}
 .q{flex:1;display:flex;flex-direction:column;gap:1px}
 .q b{font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.ligne .q b,.depart .q b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .ou{display:flex;align-items:baseline;gap:6px;overflow-wrap:anywhere}
 .ou .dr{position:relative;top:1px}
 .ou .ic{width:14px;height:14px}
-#pourvous{padding-top:0}
-#pourvous>.btn{align-self:flex-start}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:0;width:100%}
+.duo.plein{grid-template-columns:minmax(0,1fr);gap:var(--size-4)}
+#pourvous:not(.pan){display:flex;flex-direction:column;gap:var(--size-3)}
+.pan{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:16px 18px 18px;background:#fff;border:1px solid var(--trait);border-radius:var(--radius-3);box-shadow:var(--shadow-1)}
+.pan .btn{margin-bottom:5px}.pan h2{font-size:17px}.pan p{color:var(--gris)}
+[data-vue=accueil]>.cadre+.cadre{padding-top:0}
+[data-vue=accueil]>#rappel[hidden]+.cadre{padding-top:var(--size-5)}
+[data-vue=accueil]>.cadre{width:100%}
 .entete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 24px}
 .entete>div{flex:1 1 420px}.entete p{color:var(--gris);margin-top:3px;max-width:46em}
 .cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px}
@@ -214,6 +224,12 @@ footer>div{max-width:1140px;margin:0 auto;padding:16px 28px;display:flex;flex-wr
 footer nav{display:flex;flex-wrap:wrap;gap:4px 20px}
 footer p{max-width:48em}
 
+@media(min-width:900px){
+#outils{flex-direction:row;flex-wrap:wrap}
+#outils h1,#outils .puces{flex:1 0 100%}
+#filtres{display:contents}
+.cherche-ligne{flex:3 1 0}.champs{flex:5 1 0;flex-wrap:nowrap}.champs select{flex:1 1 0;min-width:0}
+}
 @media(max-width:899px){
 /* Sous 16 px, un iPhone agrandit la page dès qu'on touche un champ. */
 input,select,.fichette select{font-size:16px}
@@ -231,13 +247,19 @@ input,select,.fichette select{font-size:16px}
 .bas-nav a[aria-current]{color:var(--fort)}
 .bas-nav a[aria-current] .ic{stroke-width:2.1}
 #departs{grid-template-columns:minmax(0,1fr)}
-#outils .puces{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
 .champs select{flex-basis:130px}
 #detail,#resultat{position:static;max-height:none;overflow:visible}
 .fiche{padding:14px}
 .ligne{gap:10px;padding:9px 10px}
-.ligne .fin{flex-direction:column;align-items:flex-end;gap:4px}
-.ligne .an{width:30px;height:30px}
+.ligne{display:grid;grid-template-columns:38px minmax(0,1fr);align-items:start}
+.ligne .fin{grid-column:2;gap:7px;margin-top:-4px}
+.ligne .an{width:auto;height:auto;display:inline-flex;min-height:22px;padding:1px 8px;border-radius:4px;background:var(--doux)}
+.ligne .an b{font-size:12.5px;font-weight:500}.ligne .an b::after{content:" %"}
+.duo{grid-template-columns:minmax(0,1fr)}
+#ouvrir-filtres{display:inline-flex}
+#filtres{display:none}.ouvert #filtres{display:flex}
+#outils .puces{flex-wrap:wrap}
+.cherche-ligne input{min-height:42px}
 .pays-liste{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pays-liste a{gap:8px;padding:7px 9px;font-size:13.5px}
 .pays-liste small{padding:1px 6px}

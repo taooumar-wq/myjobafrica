@@ -55,6 +55,7 @@ function peindreOffres() {
   $('[data-filtre=neuves]').hidden = !f.neuves && !offres.some((o) => neuve(o) && ouverte(o));
   $$('[data-filtre]').forEach((b) => { const [k, v] = b.dataset.filtre.split(':'); b.setAttribute('aria-pressed', v ? f[k] === v : f[k]); });
   for (const [id, k] of [['#q', 'q'], ['#pays', 'pays'], ['#metier', 'metier']]) if ($(id).value !== f[k]) $(id).value = f[k];
+  const actifs = ['pays', 'metier', 'fam', 'type', 'recent', 'vite', 'eligible', 'neuves'].filter((k) => f[k]).length; $('#ouvrir-filtres span').textContent = actifs ? `Filtres (${actifs})` : 'Filtres';
   $('#tri').value = f.tri || (pr ? 'score' : 'recent'); $('#tri option[value=score]').disabled = !pr;
 }
 function peindreAccueil() {
@@ -66,6 +67,7 @@ function peindreAccueil() {
   $('#rappel').hidden = !mots.length; $('#rappel').innerHTML = mots.join('');
   $$('[data-famille-nb]').forEach((e) => { e.textContent = ouvertes.filter((o) => o.f === e.dataset.familleNb).length; });
   if (!pr) return;
+  $('#pourvous').classList.remove('pan'); $('.duo').classList.add('plein');
   const n = ouvertes.map((o) => ({ o, n: noter(o, pr) })).filter((x) => !x.n.bloque).sort((a, b) => b.n.total - a.n.total).slice(0, 3);
   $('#pourvous').innerHTML = `<div class="entete"><div><h2>Les plus proches de votre profil</h2><p>${esc(pr.m.map((m) => METIERS[m]).join(', '))}. ${pr.x} an${pr.x > 1 ? 's' : ''} d'expérience.</p></div><a class="btn clair" href="#profil">Modifier mon profil</a></div><div class="cartes">${n.map(({ o, n: s }) => `<a class="carte" href="#offre-${esc(o.id)}"><span class="haut">${vignette(o)}<span class="j${o.fin && restants(o.fin) <= 5 ? ' vite' : ''}">${dans(restants(o.fin))}</span>${anneau(s.total)}</span><strong>${esc(o.t)}</strong><span>${esc(o.o)}, ${esc(lieu(o))}</span><span class="motif">${esc(s.c[0].n)}. ${esc(s.c[4].n)}.</span></a>`).join('')}</div>`;
 }
@@ -112,6 +114,7 @@ document.addEventListener('click', (e) => {
   else if (d.famille) { f = { ...F0, fam: d.famille }; max = 20; }
   else if (d.metier) { brouillon.m = bascule(brouillon.m, +d.metier); profilChange(); }
   else if (d.langue) { brouillon.lg = bascule(brouillon.lg, d.langue); profilChange(); }
+  else if (b.id === 'ouvrir-filtres') b.setAttribute('aria-expanded', $('#outils').classList.toggle('ouvert'));
   else if (b.id === 'plus') { max += 20; peindreOffres(); }
 });
 async function copier(b, e) {
