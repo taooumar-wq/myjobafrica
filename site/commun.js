@@ -6,6 +6,8 @@ import { ic } from './icones.js';
 export { PAR_ISO, REGIONS, METIERS, ic, simple };
 export const FAMILLES = { onu: 'Nations Unies', ong: 'ONG et but non lucratif', reg: 'Institutions régionales', int: 'Organisations internationales' };
 export const TYPES = { emploi: 'Emploi', consultance: 'Consultance', stage: 'Stage ou volontariat' };
+/** Nom court, nom complet, explication. */
+export const PORTEE = { nat: ['National', 'Poste national', 'recrutement local, en général réservé aux ressortissants du pays ou aux résidents autorisés à y travailler.'], int: ['International', 'Poste international', 'en principe ouvert à toutes les nationalités, parfois sauf celle du pays du poste.'], reg: ['Régional', 'Poste régional', "réservé aux ressortissants de plusieurs pays, par exemple les membres de l'organisation."] };
 export const LANGUE = { fr: 'français', en: 'anglais', pt: 'portugais', ar: 'arabe', es: 'espagnol', sw: 'swahili', am: 'amharique', rw: 'kinyarwanda', so: 'somali', ti: 'tigrinya', om: 'oromo', rn: 'kirundi', ha: 'haoussa', ln: 'lingala' };
 
 export const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -69,7 +71,7 @@ export function blocScore(o, pr, racine = '') {
   return `<div class="score${n.bloque ? ' non' : ''}"><div class="tete"><h3>${n.bloque ? "Vous n'êtes pas éligible" : n.total >= 75 ? 'Très proche de votre profil' : n.total >= 55 ? 'Assez proche de votre profil' : 'Éloignée de votre profil'}</h3>${n.bloque ? ic('non') : anneau(n.total)}</div>${n.c.map((x) => `<div class="crit"><span>${x.k}</span><i aria-hidden="true"><i style="width:${Math.round((x.pts / x.max) * 100)}%"></i></i><small>${esc(x.n)}</small></div>`).join('')}</div>`;
 }
 /** Texte à partager : le poste, l'employeur et un seul lieu, la date limite, le lien de la fiche. */
-export const message = (o, site) => `*${o.t}*\n${o.o}, ${o.v || nomPays(o.p)}${o.v && o.p.length === 1 ? ` (${nomPays(o.p)})` : ''}\n${o.fin ? `Date limite : ${dateFr(o.fin)}\n` : ''}${o.slug && site ? `${site}offre/${o.slug}/` : o.u}`;
+export const message = (o, site) => `*${o.t}*\n${o.o}, ${o.v || nomPays(o.p)}${o.v && o.p.length === 1 ? ` (${nomPays(o.p)})` : ''}\n${PORTEE[o.po] ? `${PORTEE[o.po][1]}\n` : ''}${o.fin ? `Date limite : ${dateFr(o.fin)}\n` : ''}${o.slug && site ? `${site}offre/${o.slug}/` : o.u}`;
 /** Fiche complète d'une offre. `niveau` : titre h1 sur sa propre page, h2 dans la liste. */
 export function fiche(o, { pr = null, suivie = false, racine = '', niveau = 2, site = '' } = {}) {
   const n = restants(o.fin), faits = [
@@ -78,7 +80,8 @@ export function fiche(o, { pr = null, suivie = false, racine = '', niveau = 2, s
   const cts = [TYPES[o.type], o.g, o.ct].filter((v, i, a) => v && a.indexOf(v) === i && !(i === 2 && simple(a[0]).includes(simple(v))));
   const msg = message(o, site);
   return `<div class="chapeau">${vignette(o)}<div><h${niveau} class="titre">${esc(o.t)}</h${niveau}><p class="org">${esc(o.o)}</p></div></div>
-<div class="etiquettes">${cts.map((c) => `<span class="et">${esc(c)}</span>`).join('')}<span class="j${urgence(n)}">${ic('horloge')}${dans(n)}</span></div>
+<div class="etiquettes">${PORTEE[o.po] ? `<span class="po ${o.po}">${PORTEE[o.po][1]}</span>` : '<span class="po">National ou international : non précisé</span>'}${cts.map((c) => `<span class="et">${esc(c)}</span>`).join('')}<span class="j${urgence(n)}">${ic('horloge')}${dans(n)}</span></div>
+${PORTEE[o.po] ? `<p class="note">${PORTEE[o.po][1]} : ${PORTEE[o.po][2]}</p>` : ''}
 <dl>${faits.map(([i, k, v]) => `<div>${ic(i)}<dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
 <div class="actions"><a class="btn" href="${lien(o.u)}" target="_blank" rel="noopener">${o.r ? `Voir l'annonce sur ${esc(o.r)}` : 'Postuler sur le site officiel'}${ic('sortie')}</a><button class="btn clair" data-suivre="${esc(o.id)}" aria-pressed="${suivie}">${libelleSuivre(suivie)}</button><a class="btn clair" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${ic('whatsapp')}Partager sur WhatsApp</a></div>
 <p class="note">${o.r ? `Offre lue sur ${esc(o.r)}, un site relais. Confirmez-la sur le site de l'employeur avant de postuler.` : "Le lien mène au site de recrutement de l'employeur."}${o.fin ? ` <button class="lien" data-agenda="${esc(o.id)}">${ic('agenda')}Ajouter la date limite à mon agenda</button>` : ''}</p>
@@ -88,6 +91,6 @@ ${o.c ? `<h3>Ce qui est demandé</h3><p>${esc(o.c)}</p>` : ''}`;
 }
 export function ligne(o, { pr = null, sel = false, href = `#offre-${o.id}`, racine = '' } = {}) {
   const s = pr && noter(o, pr);
-  return `<a class="ligne" href="${esc(href)}"${sel ? ' aria-current="true"' : ''}>${vignette(o)}<span class="q"><b title="${esc(o.t)}">${esc(o.t)}</b><small class="ou">${drapeau(o, racine)}${esc([o.o, o.g, lieu(o)].filter(Boolean).join(', '))}</small></span><span class="fin">${cloture(o)}${s ? (s.bloque ? '<span class="nonel">Non éligible</span>' : anneau(s.total)) : ''}</span></a>`;
+  return `<a class="ligne" href="${esc(href)}"${sel ? ' aria-current="true"' : ''}>${vignette(o)}<span class="q"><b title="${esc(o.t)}">${esc(o.t)}</b><small class="ou">${drapeau(o, racine)}<span>${esc([o.o, o.g, lieu(o)].filter(Boolean).join(', '))}${PORTEE[o.po] ? ` <span class="po ${o.po}">${PORTEE[o.po][0]}</span>` : ''}</span></small></span><span class="fin">${cloture(o)}${s ? (s.bloque ? '<span class="nonel">Non éligible</span>' : anneau(s.total)) : ''}</span></a>`;
 }
 export const tableau = (os, href = (o) => `#offre-${o.id}`) => os.map((o) => `<a class="depart" href="${esc(href(o))}">${vignette(o)}<span class="q"><b>${esc(o.t)}</b><small class="ou">${drapeau(o, '')}${esc([o.v || nomPays(o.p), o.o].join(', '))}</small></span>${cloture(o)}</a>`).join('');

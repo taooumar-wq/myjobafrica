@@ -1,7 +1,7 @@
 // Construit le site statique dans public/. Usage : node build.mjs   (BASE=/depot pour une adresse du type exemple.github.io/depot)
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { PAYS, REGIONS, simple } from './lib/pays.mjs';
-import { titreCourt } from './lib/lecture.mjs';
+import { portee, titreCourt } from './lib/lecture.mjs';
 import { archiver } from './lib/archive.mjs';
 import { image } from './lib/image.mjs';
 
@@ -10,7 +10,7 @@ const APERCU = process.argv.includes('--apercu');
 await rm(ici('public/'), { recursive: true, force: true });
 await cp(ici('site/'), ici('public/'), { recursive: true });
 await cp(ici('lib/pays.mjs'), ici('public/pays.js')); await cp(ici('lib/metiers.mjs'), ici('public/metiers.js'));
-const { FAMILLES, LANGUE, METIERS, TYPES, dateFr, esc, fiche, ic, ligne, liste, nomPays, lieu, ouverte, tableau, vignette } = await import('./public/commun.js');
+const { FAMILLES, LANGUE, METIERS, PORTEE, TYPES, dateFr, esc, fiche, ic, ligne, liste, nomPays, lieu, ouverte, tableau, vignette } = await import('./public/commun.js');
 
 const site = await json('config/site.json'), sources = await json('config/sources.json'), etat = await json('data/etat.json', {});
 const BASE = (process.env.BASE ?? '').replace(/\/$/, ''), URL_SITE = (process.env.SITE_URL ?? site.url).replace(/\/$/, '');
@@ -36,7 +36,7 @@ export function publiables(toutes, d = new Date()) {
 }
 const net = (t, n = 70) => simple(t).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, n).replace(/-$/, '');
 const slug = (o) => `${net(o.t)}-${net(o.v || nomPays(o.p), 24)}-${net(o.id, 90).split('-').at(-1).slice(-10)}`;
-const offres = publiables([...(await json('data/offres.json', [])), ...(await json('data/selection.json', []))].map((o) => ({ ...o, t: titreCourt(o) })), maintenant)
+const offres = publiables([...(await json('data/offres.json', [])), ...(await json('data/selection.json', []))].map((o) => ({ ...o, t: titreCourt(o), po: o.po ?? portee({ titre: o.t, grade: o.g, e: o.e, pays: o.p }) })), maintenant)
   .map(({ s, ref, vu, lu, ...o }) => ({ r: '', c: '', dl: 'fr', ...o, aj: o.id.startsWith('sel-') ? o.aj ?? null : vu ?? null, slug: slug(o) })); // `aj` : jour d'ajout sur le site
 if (!offres.length) throw new Error('Aucune offre à publier : construction arrêtée pour ne pas mettre en ligne un site vide.');
 const fin = (o) => o.fin ?? '9999';
@@ -83,7 +83,7 @@ ${APERCU ? '' : `<section class="cadre"><div class="departs-tete"><h2>Principaux
 <div data-vue="offres" class="cadre" hidden><div id="outils"><h1 id="compte" aria-live="polite">${NB} offres ouvertes</h1>
 <div class="cherche-ligne"><input id="q" aria-label="Rechercher" placeholder="Métier, organisation, ville" autocomplete="off"><button id="ouvrir-filtres" class="btn clair" aria-expanded="false" aria-controls="filtres">${ic('filtre')}<span>Filtres</span></button></div>
 <div id="filtres"><div class="champs"><select id="pays" aria-label="Pays">${options("Toute l'Afrique")}</select><select id="metier" aria-label="Métier"><option value="">Tous les métiers</option>${METIERS.map((m, i) => [m, i, compte((o) => o.m.includes(i))]).filter((x) => x[2]).map(([m, i, n]) => `<option value="${i}">${esc(m)} (${n})</option>`).join('')}</select><select id="tri" aria-label="Trier"><option value="score">Selon mon profil</option><option value="recent">Plus récentes</option><option value="fin">Clôture la plus proche</option></select></div>
-<div class="puces">${puce('neuves', 'Nouvelles depuis ma visite')}${puce('eligible', 'Je suis éligible')}${puce('recent', 'Publiées cette semaine')}${puce('vite', 'Clôture sous 7 jours')}${Object.entries(FAMILLES).map(([k, n]) => puce(`fam:${k}`, n)).join('')}${puce('type:consultance', 'Consultance')}${puce('type:stage', 'Stage ou volontariat')}</div></div></div>
+<div class="puces">${puce('neuves', 'Nouvelles depuis ma visite')}${puce('eligible', 'Je suis éligible')}${puce('po:nat', 'Poste national')}${puce('po:int', 'Poste international')}${puce('recent', 'Publiées cette semaine')}${puce('vite', 'Clôture sous 7 jours')}${Object.entries(FAMILLES).map(([k, n]) => puce(`fam:${k}`, n)).join('')}${puce('type:consultance', 'Consultance')}${puce('type:stage', 'Stage ou volontariat')}</div></div></div>
 <div class="deux"><div id="colonne"><div id="liste" class="boite">${[...offres].sort((a, b) => (b.pub ?? '').localeCompare(a.pub ?? '')).slice(0, 20).map((o) => ligne(o)).join('')}</div><button id="plus" class="btn clair">Afficher plus d'offres</button></div><article id="detail" class="fiche" hidden></article></div></div>
 <div data-vue="suivi" class="cadre" hidden><h1>Mes candidatures</h1><div id="suivis"></div><p class="note">Votre suivi reste sur cet appareil. Il n'est envoyé nulle part.</p></div>
 <div data-vue="profil" class="cadre" hidden><div class="profil"><div><div><h1>Mon profil</h1><p class="note">Vos réponses restent sur cet appareil. Le classement change à chaque réponse.</p></div>
@@ -109,7 +109,7 @@ if (!APERCU) {
   for (const o of offres) {
     const { slug, ...donnees } = o, chemin = `/offre/${slug}/`;
     chemins.push(chemin); if (o.aj) maj.set(chemin, o.aj);
-    await ecrire(chemin, page({ titre: `${o.t}, ${o.o}, ${lieu(o)} | ${site.nom}`, desc: `${TYPES[o.type]} chez ${o.o} (${lieu(o)}).${o.fin ? ` Date limite : ${dateFr(o.fin)}.` : ''} Conditions, langues demandées et lien vers l'annonce.`, partage: o.t, apercu: dessiner(slug, { titre: o.t, sous: o.o, pays: o.p, lieu: lieu(o), date: o.fin ? `Jusqu'au ${dateFr(o.fin)}` : '' }), resume: 'Conditions, langues demandées et lien officiel pour postuler.', chemin, racine: '../../', corps: `<div class="cadre etroit"><a class="lien retour" href="../../index.html#offres">${ic('gauche')}Toutes les offres</a><p id="fermee" class="alerte" hidden>La date limite de cette offre est passée.</p><article class="fiche">${fiche(o, { racine: '../../index.html', niveau: 1, site: `${URL_SITE}/` })}</article>${voir(o, '../../')}</div><script type="application/json" id="offre-json">${JSON.stringify(donnees).replace(/</g, '\\u003c')}</script>`, tete: fil([nomPays(o.p.slice(0, 1)), `/pays/${pays.find((x) => x.iso === o.p[0]).slug}/`], [o.t, chemin]) }));
+    await ecrire(chemin, page({ titre: `${o.t}, ${o.o}, ${lieu(o)} | ${site.nom}`, desc: `${TYPES[o.type]} chez ${o.o} (${lieu(o)}).${o.fin ? ` Date limite : ${dateFr(o.fin)}.` : ''} Conditions, langues demandées et lien vers l'annonce.`, partage: o.t, apercu: dessiner(slug, { titre: o.t, sous: PORTEE[o.po] ? `${o.o}  ·  ${PORTEE[o.po][1]}` : o.o, pays: o.p, lieu: lieu(o), date: o.fin ? `Jusqu'au ${dateFr(o.fin)}` : '' }), resume: 'Conditions, langues demandées et lien officiel pour postuler.', chemin, racine: '../../', corps: `<div class="cadre etroit"><a class="lien retour" href="../../index.html#offres">${ic('gauche')}Toutes les offres</a><p id="fermee" class="alerte" hidden>La date limite de cette offre est passée.</p><article class="fiche">${fiche(o, { racine: '../../index.html', niveau: 1, site: `${URL_SITE}/` })}</article>${voir(o, '../../')}</div><script type="application/json" id="offre-json">${JSON.stringify(donnees).replace(/</g, '\\u003c')}</script>`, tete: fil([nomPays(o.p.slice(0, 1)), `/pays/${pays.find((x) => x.iso === o.p[0]).slug}/`], [o.t, chemin]) }));
   }
   const listes = pays.filter((p) => p.n);
   const flux = async (chemin, titre, l) => ecrire(chemin, `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>${esc(titre)}</title><link>${URL_SITE}/</link><description>${esc(site.description)}</description><language>fr</language>${l.filter((o) => o.pub ?? o.aj).sort((a, b) => (b.aj ?? b.pub).localeCompare(a.aj ?? a.pub) || (b.pub ?? '').localeCompare(a.pub ?? '')).slice(0, 60).map((o) => `<item><title>${esc(`${o.t}, ${o.o}, ${lieu(o)}`)}</title><link>${URL_SITE}/offre/${o.slug}/</link><guid isPermaLink="false">${esc(o.id)}</guid><pubDate>${new Date(o.aj ?? o.pub).toUTCString()}</pubDate><description>${esc(o.fin ? `Date limite : ${dateFr(o.fin)}.` : 'Date limite non affichée.')} ${esc(o.d)}</description></item>`).join('')}</channel></rss>\n`);
@@ -157,6 +157,7 @@ ${chaines ? `<h2>Chaque jour sur votre téléphone</h2><p>Les nouvelles offres d
   await ecrire('/a-propos/', page({ titre: `À propos et sources | ${site.nom}`, desc: site.description, chemin: '/a-propos/', racine: '../', corps: `<div class="cadre texte"><h1>À propos</h1><p>${esc(site.description)}</p>
 <h2>D'où viennent les offres</h2><p>Une lecture automatique parcourt chaque jour les portails de recrutement suivants :</p><ul>${sources.filter((x) => etat[x.id]?.le).map((x) => `<li>${esc(x.nom)}, lu le ${dateFr(etat[x.id].le)}</li>`).join('')}</ul>${manuelles.length ? `<p>D'autres offres sont relevées avec un moteur de recherche, car le site de l'employeur limite la lecture automatique : ${esc(liste(manuelles))}.</p>` : ''}
 <h2>Ce que le site affiche</h2><p>Des faits (poste, lieu, date limite, conditions) et un court extrait. L'annonce complète reste sur le site de l'employeur, où se fait la candidature. Ces faits sont lus par un programme : en cas de différence, l'annonce officielle fait foi.</p>
+<h2>Poste national ou international</h2><ul>${Object.values(PORTEE).map(([, n, x]) => `<li><b>${n}</b> : ${x}</li>`).join('')}</ul><p>La mention vient du grade ou du texte de l'annonce. Si rien ne l'indique, le site affiche « non précisé ».</p>
 <h2>Comment le score est calculé</h2><p>Sur 100 points : métier 40, expérience 20, lieu 15, éligibilité 15, langue 10. Il aide à trier les offres et ne prédit pas la réponse de l'employeur.</p>
 <h2>Vos données</h2><p>Votre profil et votre suivi restent dans votre navigateur. Le site n'a ni compte, ni publicité, ni outil de mesure d'audience.</p>
 <h2>Arnaques</h2><p>Aucun employeur sérieux ne demande d'argent pour une candidature, un test ou un visa. Postulez uniquement sur le site officiel de l'organisation.</p>${site.contact ? `<h2>Contact et retrait d'une annonce</h2><p>${esc(site.contact)}</p>` : ''}</div>` }));

@@ -82,3 +82,13 @@ test('titre court : ni lieu, ni contrat, ni nombre de postes', () => {
   eq(c('Finance Associate Dar es Salaam, Tanzania', 'Dar es Salaam', 'TZ'), 'Finance Associate');
   eq(c('Manager, Transformation Project Management – HR Data Quality', '', 'KE'), 'Manager, Transformation Project Management – HR Data Quality'); eq(c('Driver', 'Adré', 'TD'), 'Driver');
 });
+test('poste national, international ou régional : jamais deviné', () => {
+  const p = (titre, plus = {}) => L.portee({ titre, pays: ['EG'], ...plus });
+  for (const t of ['Expert national en achats stratégiques', 'National Program Officer-MECC', 'Assistant Technique National', 'Consultant(e) expert(e) national(e) chargé(e) du dossier']) eq(p(t), 'nat');
+  for (const t of ['International Consultant: Programme Analyst', 'International Infrastructure & equipment technical adviser', 'Expertise perlée internationale : achats', 'Consultance internationale : coordination', 'Consultant/Cabinet international pour l’état des lieux']) eq(p(t), 'int');
+  for (const t of ['International Supply Chain Senior Officer', 'Adoption de la Norme internationale d’audit', 'Binôme d’experts international/national pour l’appui', 'Driver', 'Consultant pour la Politique nationale de santé']) eq(p(t), null);
+  eq([p('Officer', { grade: 'NO-B' }), p('Officer', { grade: 'P-3' }), p('X', { corps: 'Type of role: National Staff' }), p('X', { corps: 'Prime d’expatriation de 10% du salaire' }), p('X', { corps: 'local and international staff' })], ['nat', 'int', 'nat', 'int', null]);
+  eq([p('X', { e: { k: 'ua' } }), p('X', { e: { k: 'seul', pays: ['BJ', 'SN'] } }), p('X', { e: { k: 'seul', pays: ['EG'] } })], ['reg', 'reg', 'nat']);
+  eq(L.eligibilite({ corps: 'The vacancy is open to Kenya Nationals only', pays: ['KE'] }), { k: 'seul', pays: ['KE'], res: false });
+  eq(L.eligibilite({ corps: 'Profil\nNationalité : Congolaise,\n', pays: ['CD'] }), { k: 'seul', pays: ['CD'] }); eq(L.eligibilite({ corps: 'sans distinction de race, de nationalité ou de sexe', pays: ['CD'] }), null);
+});

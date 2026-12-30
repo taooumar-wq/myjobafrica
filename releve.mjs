@@ -1,6 +1,6 @@
 // Relevé des employeurs dont le site refuse les robots (HCR, Fondation Gates, BAD, ACTED). Les postes sont trouvés par un moteur de recherche,
 // notés dans un fichier JSON, puis vérifiés ici avant d'entrer dans data/selection.json. Usage : node releve.mjs trouvailles.json
-// Une trouvaille : { employeur, titre, url, pays: ["ML"], ville?, fin?: "2027-01-10", pub?, grade?, contrat?, type?, x?, langues?, resume?, conditions? }
+// Une trouvaille : { employeur, titre, url, pays: ["ML"], ville?, fin?: "2027-01-10", pub?, grade?, contrat?, type?, x?, langues?, resume?, conditions?, portee?: "nat"|"int" }
 // Date ambiguë (« 03/01/2027 » : 3 janvier ou 1er mars) : pas de `fin`, mais dateDouteuse: "03/01/2027". L'offre reste en ligne avec un avertissement.
 import { readFile, writeFile } from 'node:fs/promises';
 import { PAR_ISO, simple } from './lib/pays.mjs';
@@ -36,10 +36,11 @@ export function verifier(b, auj) {
   if (fin && (fin < auj || fin > plus(auj, 365))) return { refus: 'date limite passée ou trop lointaine' };
   if (!fin && pub && pub < plus(auj, -60)) return { refus: 'ancienne et sans date limite' };
   const g = L.grade(String(b.grade ?? '').trim().replace(/^(GS?|P|D|NO)\s?-?\s?([A-E\d])$/i, (_, a, n) => `${a}-${n}`.toUpperCase())) ?? '', ref = u.pathname.match(/_([A-Z]+\d+)(?:-\d+)?$/)?.[1] ?? u.pathname.match(/-(\d{4,})\/?$/)?.[1] ?? `${t} ${b.ville ?? p[0]}`;
+  const e2 = L.eligibilite({ titre: t, grade: g, pays: p });
   return { offre: {
     id: `sel-${b.employeur}-${simple(ref).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)}`.toLowerCase(), t, o: e.nom, f: e.f, type: ['emploi', 'consultance', 'stage'].includes(b.type) ? b.type : L.type(t, b.contrat ?? ''),
     g, ct: court(b.contrat, 40), v: p.length > 1 ? '' : court(b.ville, 30), p, fin, pub, m: L.metiers(t), x: Number.isInteger(b.x) && b.x > 0 && b.x <= 15 ? b.x : null,
-    l: Array.isArray(b.langues) && b.langues.length ? b.langues.filter((l) => LANGUES.includes(l)) : null, e: L.eligibilite({ titre: t, grade: g, pays: p }), u: u.href, r: relais ?? '', d: court(b.resume, 300), dl: 'fr', c: court(`${doute ? `${AVIS} ${doute}, sans dire si le jour vient en premier : postulez sans attendre. ` : ''}${b.conditions ?? ''}`, 420), vu: auj,
+    l: Array.isArray(b.langues) && b.langues.length ? b.langues.filter((l) => LANGUES.includes(l)) : null, e: e2, po: ['nat', 'int'].includes(b.portee) ? b.portee : L.portee({ titre: t, grade: g, e: e2, pays: p }), u: u.href, r: relais ?? '', d: court(b.resume, 300), dl: 'fr', c: court(`${doute ? `${AVIS} ${doute}, sans dire si le jour vient en premier : postulez sans attendre. ` : ''}${b.conditions ?? ''}`, 420), vu: auj,
   } };
 }
 const sommaire = (o) => [simple(o.t).replace(/[^a-z0-9]/g, ''), o.o, simple(o.v), [...o.p].sort()].join('|');
@@ -54,7 +55,7 @@ export function fusionner(selection, nouvelles, auj) {
     v.vu = auj; if (n.fin) v.fin = n.fin;
     if (n.c.startsWith(AVIS)) { v.fin = null; if (!v.c.startsWith(AVIS)) v.c = `${n.c.split('attendre.')[0]}attendre. ${v.c}`.trim(); } else if (n.fin && v.c.startsWith(AVIS)) v.c = v.c.split('attendre.').slice(1).join('attendre.').trim();
     if (v.r && !n.r) { v.u = n.u; v.r = ''; }
-    for (const k of ['g', 'ct', 'v', 'd', 'c', 'x', 'l', 'e', 'pub']) if (!v[k] && n[k]) v[k] = n[k];
+    for (const k of ['g', 'ct', 'v', 'd', 'c', 'x', 'l', 'e', 'pub', 'po']) if (!v[k] && n[k]) v[k] = n[k];
   }
   const garde = out.filter((o) => (o.fin ? o.fin >= auj : !o.vu || o.vu >= plus(auj, -SANS_NOUVELLE)));
   bilan.retirees = out.length - garde.length;

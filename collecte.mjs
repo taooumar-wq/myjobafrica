@@ -20,11 +20,12 @@ export function normaliser(b, s) {
   const d = L.extrait(b.corps, b.secours);
   const lieu = L.texte(b.lieu ?? '').replace(/\s*\((RB|CO|SO|FO|ACO|MCO)\)/g, '');
   const ville = pays.length > 1 ? '' : villeDuTitre(lieu) || villeDuTitre(titre) || lieu.split(',')[0].trim();
+  const e = L.eligibilite({ titre, corps: b.corps, grade: g ?? '', pays }) ?? (b.local ? { k: 'seul', pays, res: true, regle: 1 } : s.e ?? null);
   return {
     id: `${s.id}-${b.ref}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 90), t: titreNet(titre), o: b.org ?? s.nom, f: s.famille, type: L.type(titre, b.contrat),
     g: g ?? '', ct: CONTRATS.find(([r]) => r.test(simple(b.contrat ?? '')))?.[1] ?? '', v: ville && !L.date(ville) && ville.length < 30 && !/^(city|remote|flexible|any)/i.test(ville) && !Object.values(PAR_ISO).some((p) => p.noms.includes(simple(ville))) ? ville : '',
     p: pays, fin: b.fin ?? null, pub: b.pub ?? null, m: L.metiers(titreNet(titre), b.appoint), x: L.experience(b.corps), l: L.langues(b.corps),
-    e: L.eligibilite({ titre, corps: b.corps, grade: g ?? '', pays }) ?? (b.local ? { k: 'seul', pays, res: true, regle: 1 } : s.e ?? null), u: b.url, r: '', d, dl: L.langueDe(d),
+    e, po: L.portee({ titre, corps: b.corps, contrat: b.contrat, grade: g ?? '', e, pays }), u: b.url, r: '', d, dl: L.langueDe(d),
   };
 }
 // Certains portails donnent le code de la RD Congo à des postes de Brazzaville : entre les deux Congo, la ville citée décide.

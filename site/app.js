@@ -8,7 +8,7 @@ let brouillon = { ...VIDE, ...garde.lire('profil', {}) }, suivi = garde.lire('su
 const profil = () => (brouillon.m.length && brouillon.nat && brouillon.res ? brouillon : null);
 const ETAPES = ['À postuler', 'Postulé', 'Entretien', 'Réponse reçue'];
 let offres = [], charge = false, vue = 'accueil', choisie = null, max = 20;
-const F0 = { q: '', pays: '', metier: '', tri: '', fam: '', type: '', recent: false, vite: false, eligible: false, neuves: false };
+const F0 = { q: '', pays: '', metier: '', tri: '', fam: '', type: '', po: '', recent: false, vite: false, eligible: false, neuves: false };
 let f = { ...F0 };
 // Offres déjà affichées sur cet appareil : `avant` sert de repère toute la journée, `ids` prépare la prochaine visite.
 let connues = null;
@@ -36,7 +36,7 @@ function agenda(o) {
 function filtrer() {
   const pr = profil(), mots = simple(f.q).split(/\s+/).filter(Boolean), sem = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
   const r = offres.filter((o) => ouverte(o) && mots.every((m) => o.cherche.includes(m)) && (!f.pays || (f.pays.length === 1 ? o.p.some((p) => PAR_ISO[p].region === f.pays) : o.p.includes(f.pays)))
-    && (f.metier === '' || o.m.includes(+f.metier)) && (!f.fam || o.f === f.fam) && (!f.type || o.type === f.type)
+    && (f.metier === '' || o.m.includes(+f.metier)) && (!f.fam || o.f === f.fam) && (!f.type || o.type === f.type) && (!f.po || o.po === f.po)
     && (!f.neuves || neuve(o)) && (!f.recent || (o.pub ?? '') >= sem) && (!f.vite || (o.fin && restants(o.fin) <= 7)) && (!f.eligible || !pr || !noter(o, pr).bloque));
   const fin = (o) => o.fin ?? '9999', tri = f.tri || (pr ? 'score' : 'recent');
   if (tri === 'recent') return r.sort((a, b) => (b.pub ?? '').localeCompare(a.pub ?? ''));
@@ -55,7 +55,7 @@ function peindreOffres() {
   $('[data-filtre=neuves]').hidden = !f.neuves && !offres.some((o) => neuve(o) && ouverte(o));
   $$('[data-filtre]').forEach((b) => { const [k, v] = b.dataset.filtre.split(':'); b.setAttribute('aria-pressed', v ? f[k] === v : f[k]); });
   for (const [id, k] of [['#q', 'q'], ['#pays', 'pays'], ['#metier', 'metier']]) if ($(id).value !== f[k]) $(id).value = f[k];
-  const actifs = ['pays', 'metier', 'fam', 'type', 'recent', 'vite', 'eligible', 'neuves'].filter((k) => f[k]).length; $('#ouvrir-filtres span').textContent = actifs ? `Filtres (${actifs})` : 'Filtres';
+  const actifs = ['pays', 'metier', 'fam', 'type', 'po', 'recent', 'vite', 'eligible', 'neuves'].filter((k) => f[k]).length; $('#ouvrir-filtres span').textContent = actifs ? `Filtres (${actifs})` : 'Filtres';
   $('#tri').value = f.tri || (pr ? 'score' : 'recent'); $('#tri option[value=score]').disabled = !pr;
 }
 function peindreAccueil() {

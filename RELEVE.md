@@ -13,6 +13,7 @@ Ces sites refusent les robots. On trouve leurs offres avec un moteur de recherch
    - N'écrire que ce que le résultat de recherche dit clairement. Pas de date limite lisible : ne pas mettre `fin`. Ne jamais deviner.
    - Date en chiffres dont le jour et le mois sont tous deux ≤ 12 (« 3/1/2027 ») : ne pas mettre `fin`, écrire la date telle quelle dans `dateDouteuse`.
    - `url` (important pour le HCR) : la fiche précise du poste chaque fois qu'elle apparaît dans les résultats, sinon la page des offres de l'employeur.
+   - `portee` : `nat` ou `int` si le résultat dit que le poste est national ou international (« nationals only », « International PSA »), sinon ne rien mettre.
    - `resume` et `conditions` : une ou deux phrases en français, avec ses propres mots, jamais le texte de l'annonce.
    - Remettre aussi les offres déjà connues et toujours affichées : cela confirme qu'elles sont ouvertes.
    - Écarter une offre dont la date est passée, une offre interne ou hors d'Afrique.
