@@ -10,15 +10,17 @@ Offres d'emploi de l'ONU, des ONG et des institutions régionales et internation
 4. Le site est ensuite mis à jour chaque jour à 4 h 37 UTC. GitHub saute parfois un passage : un second horaire (9 h 23 UTC) et le relevé quotidien prennent alors le relais. Tant que le dépôt est privé, seule la collecte tourne.
 5. Domaine : après l'achat, l'indiquer dans **Settings › Pages › Custom domain**.
 
-## ReliefWeb
+## Alertes et chaînes
 
-ReliefWeb (OCHA) réunit les offres de nombreuses ONG et les donne par une interface prévue pour les programmes.
+- **Sans réglage** : l'accueil signale les nouvelles offres depuis la dernière visite, et chaque pays, métier et employeur a son flux (`/alertes/`).
+- **WhatsApp** : il n'existe pas d'accès officiel pour publier automatiquement dans une chaîne. Ouvrir `/nouveautes/`, « Copier le message », puis le coller dans la chaîne. Mettre l'adresse de la chaîne dans `config/site.json` (`whatsapp`) pour afficher le bouton.
+- **Telegram** : créer une chaîne et un robot avec @BotFather, nommer le robot administrateur de la chaîne, puis enregistrer deux secrets dans **Settings › Secrets and variables › Actions** : `TELEGRAM_JETON` et `TELEGRAM_CANAL` (par exemple `@myjobafrica`). Un message part après la première collecte du jour. Adresse publique dans `config/site.json` (`telegram`).
 
-1. Demander un identifiant (« appname ») avec le formulaire de https://apidoc.reliefweb.int/ et attendre l'accord par e-mail. Dire clairement que les offres seront republiées : les [conditions](https://reliefweb.int/terms-conditions) limitent la redistribution. Ne pas activer la source sans accord sur ce point.
-2. L'enregistrer dans **Settings › Secrets and variables › Actions › New repository secret**, sous le nom `RELIEFWEB_APPNAME`.
-3. Lancer la collecte. Sans identifiant, cette source est simplement ignorée.
+## Google
 
-Les employeurs déjà lus sur leur propre portail sont écartés (liste en tête de `sources/reliefweb.mjs`). Chaque offre affiche « lue sur ReliefWeb » et renvoie vers sa page. Seuls des faits sont publiés (poste, employeur, lieu, dates), sans extrait du texte.
+- Déclarer le site dans Google Search Console (balise HTML : mettre son code dans `config/site.json`, `google`), puis y envoyer `sitemap.xml`.
+- Ne pas ajouter de données « JobPosting » : Google exige l'annonce complète et l'accord de l'employeur, or le site ne publie que de courts extraits.
+- Une offre close garde sa page 45 jours (`data/closes.json`), avec des offres proches et sans être proposée à Google.
 
 ## Travailler sur le site
 
@@ -36,7 +38,7 @@ Node 22 ou plus récent.
 
 ## Où changer quoi
 
-- **Ajouter un employeur** : `config/sources.json`. Lecteurs disponibles : `successfactors` (il suffit de l'adresse du portail), `greenhouse`, `workable`, `workday`, `oracle`, `gestmax`, `unicef`, et un lecteur propre à la BCEAO (`tzportal`), à l'UEMOA (`uemoa`), à la BOAD (`digitalrecruiters`) et à la CEDEAO (`cedeao`), `reliefweb` pour l'interface publique de ReliefWeb.
+- **Ajouter un employeur** : `config/sources.json`. Lecteurs disponibles : `successfactors` (il suffit de l'adresse du portail), `greenhouse`, `workable`, `workday`, `oracle`, `gestmax`, `unicef`, et un lecteur propre à la BCEAO (`tzportal`), à l'UEMOA (`uemoa`), à la BOAD (`digitalrecruiters`) et à la CEDEAO (`cedeao`).
 - **Ajouter une offre à la main** : `data/selection.json` (elle disparaît seule après sa date limite, ou 14 jours après la date `vu` si elle n'en a pas).
 - **Nom, adresse, contact** : `config/site.json`.
 - **Règles de lecture** (dates, éligibilité, langues, métiers) : `lib/lecture.mjs`. Ajouter un test dans `test/` à chaque nouvelle règle.

@@ -49,7 +49,7 @@ export function fusionner(selection, nouvelles, auj) {
   const out = selection.map((o) => ({ ...o })), bilan = { ajoutees: 0, confirmees: 0, retirees: 0 };
   for (const n of nouvelles) {
     const v = out.find((o) => o.id === n.id || (reference(n) && reference(o) === reference(n)) || sommaire(o) === sommaire(n));
-    if (!v) { out.push(n); bilan.ajoutees++; continue; }
+    if (!v) { out.push({ ...n, aj: auj }); bilan.ajoutees++; continue; }
     bilan.confirmees++;
     v.vu = auj; if (n.fin) v.fin = n.fin;
     if (n.c.startsWith(AVIS)) { v.fin = null; if (!v.c.startsWith(AVIS)) v.c = `${n.c.split('attendre.')[0]}attendre. ${v.c}`.trim(); } else if (n.fin && v.c.startsWith(AVIS)) v.c = v.c.split('attendre.').slice(1).join('attendre.').trim();

@@ -8,8 +8,16 @@ let brouillon = { ...VIDE, ...garde.lire('profil', {}) }, suivi = garde.lire('su
 const profil = () => (brouillon.m.length && brouillon.nat && brouillon.res ? brouillon : null);
 const ETAPES = ['À postuler', 'Postulé', 'Entretien', 'Réponse reçue'];
 let offres = [], charge = false, vue = 'accueil', choisie = null, max = 20;
-const F0 = { q: '', pays: '', metier: '', tri: '', fam: '', type: '', recent: false, vite: false, eligible: false };
+const F0 = { q: '', pays: '', metier: '', tri: '', fam: '', type: '', recent: false, vite: false, eligible: false, neuves: false };
 let f = { ...F0 };
+// Offres déjà affichées sur cet appareil : `avant` sert de repère toute la journée, `ids` prépare la prochaine visite.
+let connues = null;
+const neuve = (o) => !!connues && !connues.has(o.id);
+function visite() {
+  const j = new Date().toLocaleDateString('sv'), v = garde.lire('visite', null), avant = v ? (v.jour === j ? v.avant : v.ids) : null;
+  connues = avant ? new Set(avant) : null;
+  garde.ecrire('visite', { jour: j, avant, ids: offres.map((o) => o.id) });
+}
 const parId = (id) => offres.find((o) => o.id === id);
 const large = matchMedia('(min-width: 900px)');
 const accueil = !!$('[data-vue]');
@@ -29,7 +37,7 @@ function filtrer() {
   const pr = profil(), mots = simple(f.q).split(/\s+/).filter(Boolean), sem = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
   const r = offres.filter((o) => ouverte(o) && mots.every((m) => o.cherche.includes(m)) && (!f.pays || (f.pays.length === 1 ? o.p.some((p) => PAR_ISO[p].region === f.pays) : o.p.includes(f.pays)))
     && (f.metier === '' || o.m.includes(+f.metier)) && (!f.fam || o.f === f.fam) && (!f.type || o.type === f.type)
-    && (!f.recent || (o.pub ?? '') >= sem) && (!f.vite || (o.fin && restants(o.fin) <= 7)) && (!f.eligible || !pr || !noter(o, pr).bloque));
+    && (!f.neuves || neuve(o)) && (!f.recent || (o.pub ?? '') >= sem) && (!f.vite || (o.fin && restants(o.fin) <= 7)) && (!f.eligible || !pr || !noter(o, pr).bloque));
   const fin = (o) => o.fin ?? '9999', tri = f.tri || (pr ? 'score' : 'recent');
   if (tri === 'recent') return r.sort((a, b) => (b.pub ?? '').localeCompare(a.pub ?? ''));
   if (tri === 'score' && pr) { const n = new Map(r.map((o) => [o, noter(o, pr)])); return r.sort((a, b) => n.get(a).bloque - n.get(b).bloque || n.get(b).total - n.get(a).total || fin(a).localeCompare(fin(b))); }
@@ -44,6 +52,7 @@ function peindreOffres() {
   $('#liste').innerHTML = r.length ? r.slice(0, max).map((o) => ligne(o, { pr, sel: large.matches && o === cur })).join('') : `<div class="rien">${ic('vide')}<p>Aucune offre ne correspond à cette recherche.</p><button class="btn" data-effacer>Effacer les filtres</button></div>`;
   $('#plus').hidden = r.length <= max;
   if (cur) detail.innerHTML = `${seul ? `<a class="lien retour" href="#offres">${ic('gauche')}Retour aux offres</a>` : ''}${fiche(cur, { pr, suivie: !!suivi[cur.id], site: new URL('./', location.href).href })}`;
+  $('[data-filtre=neuves]').hidden = !f.neuves && !offres.some((o) => neuve(o) && ouverte(o));
   $$('[data-filtre]').forEach((b) => { const [k, v] = b.dataset.filtre.split(':'); b.setAttribute('aria-pressed', v ? f[k] === v : f[k]); });
   for (const [id, k] of [['#q', 'q'], ['#pays', 'pays'], ['#metier', 'metier']]) if ($(id).value !== f[k]) $(id).value = f[k];
   $('#tri').value = f.tri || (pr ? 'score' : 'recent'); $('#tri option[value=score]').disabled = !pr;
@@ -52,6 +61,9 @@ function peindreAccueil() {
   if (!charge) return;
   const pr = profil(), ouvertes = offres.filter((o) => ouverte(o));
   $('#departs').innerHTML = tableau(ouvertes.filter((o) => o.fin && restants(o.fin) >= 2).sort((a, b) => a.fin.localeCompare(b.fin) || (b.type === 'emploi') - (a.type === 'emploi')).filter((o, i, a) => a.findIndex((x) => x.v === o.v && x.o === o.o) === i).slice(0, large.matches ? 6 : 4));
+  const vives = ouvertes.filter(neuve), pour = pr ? vives.filter((o) => { const n = noter(o, pr); return !n.bloque && n.total >= 55; }).length : 0, presse = Object.entries(suivi).filter(([, s]) => s.e === 0 && s.fin && restants(s.fin) >= 0 && restants(s.fin) <= 3), pl = (n, a, b) => `${n} ${n > 1 ? b : a}`;
+  const mots = [presse.length && `<p class="alerte">${pl(presse.length, 'offre suivie ferme', 'offres suivies ferment')} dans 3 jours ou moins. <a href="#suivi">Voir mon suivi</a></p>`, vives.length && `<p class="info">${pl(vives.length, 'nouvelle offre', 'nouvelles offres')} depuis votre dernière visite${pour ? `, dont ${pour} ${pour > 1 ? 'proches' : 'proche'} de votre profil` : ''}. <a href="#offres" data-neuves>Les voir</a></p>`].filter(Boolean);
+  $('#rappel').hidden = !mots.length; $('#rappel').innerHTML = mots.join('');
   $$('[data-famille-nb]').forEach((e) => { e.textContent = ouvertes.filter((o) => o.f === e.dataset.familleNb).length; });
   if (!pr) return;
   const n = ouvertes.map((o) => ({ o, n: noter(o, pr) })).filter((x) => !x.n.bloque).sort((a, b) => b.n.total - a.n.total).slice(0, 3);
@@ -95,11 +107,18 @@ document.addEventListener('click', (e) => {
   else if (d.agenda) agenda(parId(d.agenda) ?? unique());
   else if (d.filtre) { const [k, v] = d.filtre.split(':'); if (k === 'eligible' && !profil()) { location.hash = 'profil'; return; } f[k] = v ? (f[k] === v ? '' : v) : !f[k]; neuf(); }
   else if ('effacer' in d) { f = { ...F0, tri: f.tri }; neuf(); }
+  else if ('neuves' in d) { f = { ...F0, neuves: true }; max = 20; }
+  else if (d.copier) copier(b, $(`#${d.copier}`));
   else if (d.famille) { f = { ...F0, fam: d.famille }; max = 20; }
   else if (d.metier) { brouillon.m = bascule(brouillon.m, +d.metier); profilChange(); }
   else if (d.langue) { brouillon.lg = bascule(brouillon.lg, d.langue); profilChange(); }
   else if (b.id === 'plus') { max += 20; peindreOffres(); }
 });
+async function copier(b, e) {
+  const t = b.textContent;
+  try { await navigator.clipboard.writeText(e.value ?? e.href); b.textContent = 'Copié'; } catch { b.textContent = 'Copie impossible'; }
+  setTimeout(() => { b.textContent = t; }, 2000);
+}
 function neuf() { max = 20; if (choisie) history.replaceState(null, '', '#offres'); choisie = null; peindreOffres(); }
 
 if (accueil) {
@@ -112,18 +131,22 @@ if (accueil) {
   $('#suivis').addEventListener('change', (e) => { const id = e.target.dataset.etape; if (!id) return; if (e.target.value === 'x') delete suivi[id]; else suivi[id].e = +e.target.value; garde.ecrire('suivi', suivi); compteur(); peindreSuivi(); });
   addEventListener('hashchange', router);
   large.addEventListener('change', () => PEINDRE[vue]());
-  const p = new URLSearchParams(location.search); if (p.get('pays')) f.pays = p.get('pays'); if (p.get('q')) f.q = p.get('q');
+  const p = new URLSearchParams(location.search); if (p.get('pays')) f.pays = p.get('pays'); if (p.get('q')) f.q = p.get('q'); if (METIERS[p.get('metier')] && p.get('metier')) f.metier = p.get('metier');
   router();
   fetch('offres.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((l) => {
     offres = l.map((o) => ({ ...o, cherche: simple([o.t, o.o, o.v, o.g, o.ct, FAMILLES[o.f], ...o.p.flatMap((p) => [PAR_ISO[p].nom, ...PAR_ISO[p].noms]), ...o.m.map((m) => METIERS[m])].join(' ')) }));
-    charge = true; router();
+    visite(); charge = true; router();
   }).catch(() => { $('#compte').textContent = "Les offres n'ont pas pu être chargées"; $('#liste').innerHTML = '<div class="rien"><p>Vérifiez votre connexion, puis rechargez la page.</p></div>'; });
 } else if ($('#offre-json')) {
   const o = JSON.parse($('#offre-json').textContent), racine = document.body.dataset.racine;
   $('[data-score]').innerHTML = blocScore(o, profil(), racine);
   const b = $('[data-suivre]'); if (suivi[o.id]) { b.setAttribute('aria-pressed', 'true'); b.innerHTML = libelleSuivre(true); }
   if (!ouverte(o)) $('#fermee').hidden = false;
-} else if (/\/offre\//.test(location.pathname)) {
+} else if ($('#flux')) {
+  const s = $('#flux'), a = $('#flux-lien'), montrer = () => { a.href = new URL(s.value ? `../flux/${s.value}.xml` : '../flux.xml', location.href).href; a.textContent = a.href; };
+  const v = new URLSearchParams(location.search).get('flux'); if ([...s.options].some((o) => o.value === v)) s.value = v;
+  s.addEventListener('change', montrer); montrer();
+} else if (/\/offre\//.test(location.pathname) && !$('[data-close]')) {
   // Lien partagé dont l'adresse a changé depuis (titre complété) : la fin de l'adresse suffit à retrouver l'offre.
   const racine = document.body.dataset.racine, fin = location.pathname.split('/').filter(Boolean).pop().split('-').pop();
   fetch(`${racine}offres.json`).then((r) => r.json()).then((l) => { const c = l.filter((o) => o.slug.split('-').pop() === fin); if (c.length === 1 && /\d/.test(fin)) location.replace(`${racine}offre/${c[0].slug}/`); }).catch(() => {});

@@ -3,8 +3,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { LECTEURS } from './sources/index.mjs';
 import { PAR_ISO, simple } from './lib/pays.mjs';
 import * as L from './lib/lecture.mjs';
+import { archiver } from './lib/archive.mjs';
 
-const FICHIER = new URL('data/offres.json', import.meta.url), ETAT = new URL('data/etat.json', import.meta.url);
+const FICHIER = new URL('data/offres.json', import.meta.url), ETAT = new URL('data/etat.json', import.meta.url), CLOSES = new URL('data/closes.json', import.meta.url);
 const HORS = new URL('data/ignorees.json', import.meta.url); // annonces déjà lues et hors sujet (autre continent, interne) : inutile de les rouvrir chaque jour
 const json = async (u, d) => { try { return JSON.parse(await readFile(u, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return d; throw e; } };
 const CACHE = new URL('.cache/', import.meta.url); // annonces brutes, jamais publiées : --rejouer les relit sans toucher aux sites
@@ -16,14 +17,14 @@ export function normaliser(b, s) {
   if (!b.titre || !pays.length || L.interne(b.titre)) return null;
   const titre = L.texte(b.titre).replace(/\s+/g, ' ').trim();
   const g = L.grade(b.grade ?? '') ?? L.grade(titre) ?? L.grade(b.contrat ?? '');
-  const d = b.faits ? '' : L.extrait(b.corps, b.secours);
+  const d = L.extrait(b.corps, b.secours);
   const lieu = L.texte(b.lieu ?? '').replace(/\s*\((RB|CO|SO|FO|ACO|MCO)\)/g, '');
   const ville = pays.length > 1 ? '' : villeDuTitre(lieu) || villeDuTitre(titre) || lieu.split(',')[0].trim();
   return {
-    id: `${s.id}-${b.ref}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 90), t: titreNet(titre), o: b.org ?? s.nom, f: b.famille ?? s.famille, type: L.type(titre, b.contrat),
+    id: `${s.id}-${b.ref}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 90), t: titreNet(titre), o: b.org ?? s.nom, f: s.famille, type: L.type(titre, b.contrat),
     g: g ?? '', ct: CONTRATS.find(([r]) => r.test(simple(b.contrat ?? '')))?.[1] ?? '', v: ville && !L.date(ville) && ville.length < 30 && !/^(city|remote|flexible|any)/i.test(ville) && !Object.values(PAR_ISO).some((p) => p.noms.includes(simple(ville))) ? ville : '',
-    p: pays, fin: b.fin ?? null, pub: b.pub ?? null, m: L.metiers(titreNet(titre), b.appoint), x: L.experience(b.corps) ?? b.x ?? null, l: L.langues(b.corps),
-    e: L.eligibilite({ titre, corps: b.corps, grade: g ?? '', pays }) ?? (b.local ? { k: 'seul', pays, res: true, regle: 1 } : s.e ?? null), u: b.url, r: b.relais ?? '', d, dl: L.langueDe(d || (b.faits ? b.corps : '')),
+    p: pays, fin: b.fin ?? null, pub: b.pub ?? null, m: L.metiers(titreNet(titre), b.appoint), x: L.experience(b.corps), l: L.langues(b.corps),
+    e: L.eligibilite({ titre, corps: b.corps, grade: g ?? '', pays }) ?? (b.local ? { k: 'seul', pays, res: true, regle: 1 } : s.e ?? null), u: b.url, r: '', d, dl: L.langueDe(d),
   };
 }
 // Certains portails donnent le code de la RD Congo à des postes de Brazzaville : entre les deux Congo, la ville citée décide.
@@ -58,7 +59,6 @@ async function principal() {
   const lues = await Promise.all(sources.map(async (s) => {
     const anciennes = par.get(s.id) ?? [];
     if (choix.length && !choix.includes(s.id)) return anciennes;
-    if (s.cle && !process.env[s.cle] && !rejouer) { console.log(`${s.nom} : ${s.cle} absent, source non lue.`); return anciennes; }
     const parRef = new Map(anciennes.map((o) => [o.ref, o]));
     const limite = new Date(Date.now() - (s.relire ?? RELIRE) * 864e5).toISOString().slice(0, 10);
     const connus = new Set([...anciennes.filter((o) => o.lu > limite).map((o) => o.ref), ...(ignorees[s.id] ?? [])]);
@@ -94,6 +94,8 @@ async function principal() {
   }));
   const toutes = lues.flat().sort((a, b) => a.id.localeCompare(b.id));
   await writeFile(FICHIER, `[\n${toutes.map((o) => JSON.stringify(o)).join(',\n')}\n]\n`);
+  const closes = archiver(await json(CLOSES, []), [...avant, ...(await json(new URL('data/selection.json', import.meta.url), []))], new Set(toutes.map((o) => o.id)), aujourdhui);
+  await writeFile(CLOSES, `[\n${closes.map((o) => JSON.stringify(o)).join(',\n')}\n]\n`);
   await writeFile(HORS, `${JSON.stringify(ignorees)}\n`);
   await writeFile(ETAT, `${JSON.stringify(etat, null, 2)}\n`);
   for (const s of sources) if (etat[s.id]) console.log(s.nom.padEnd(20), JSON.stringify(etat[s.id]));

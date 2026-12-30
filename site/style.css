@@ -202,6 +202,11 @@ legend{padding:0 0 7px}
 .pays-liste img,.avec-dr img{flex:none;border-radius:3px;box-shadow:0 0 0 1px hsl(var(--shadow-color)/.12)}
 .pays-liste small{margin-left:auto;background:var(--doux);color:var(--fort);border-radius:4px;padding:1px 8px}
 .avec-dr{display:flex;align-items:center;gap:11px}
+.info{background:var(--doux);border-radius:8px;padding:10px 14px;font-weight:500}
+#rappel{padding-bottom:0}
+.voir{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13.5px;color:var(--gris)}
+.adresse{overflow-wrap:anywhere}
+.avec-dr>.ic{color:var(--vif);width:24px;height:24px}
 .etroit{max-width:760px;width:100%}
 .alerte{background:var(--orpale);color:var(--brun);border-radius:8px;padding:10px 14px;font-weight:500}
 footer{background:#fff;border-top:1px solid var(--trait);font-size:13px;color:var(--gris)}

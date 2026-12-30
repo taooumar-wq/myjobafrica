@@ -17,16 +17,19 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: write
+    outputs:
+      premier: ${{ steps.jour.outputs.premier }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - id: jour
+        if: github.event_name != 'push'
+        run: echo "premier=$(node alerte.mjs --premier)" >> "$GITHUB_OUTPUT"
       - name: Lire les nouvelles offres
         if: github.event_name != 'push'
         run: node collecte.mjs ${{ github.event_name == 'schedule' && '--si-besoin' || '' }}
-        env:
-          RELIEFWEB_APPNAME: ${{ secrets.RELIEFWEB_APPNAME }}
       - name: Tester
         run: node --test
       - name: Enregistrer les offres
@@ -68,3 +71,11 @@ jobs:
           path: public
       - id: mise-en-ligne
         uses: actions/deploy-pages@v4
+      - name: Annoncer les nouvelles offres
+        if: needs.offres.outputs.premier == 'oui'
+        continue-on-error: true
+        run: node alerte.mjs
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+          TELEGRAM_JETON: ${{ secrets.TELEGRAM_JETON }}
+          TELEGRAM_CANAL: ${{ secrets.TELEGRAM_CANAL }}
