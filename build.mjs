@@ -24,8 +24,10 @@ export function publiables(toutes, d = new Date()) {
   const titre = (o) => `${simple(o.o)} ${simple(o.t).replace(/[^a-z0-9]/g, '')} ${[...o.p].sort()} ${simple(o.v)}`;
   const auto = new Map(), doublons = new Set();
   toutes = toutes.map((o) => ({ ...o })); // copie : la date trouvée par recherche complète l'offre du robot sans toucher aux données
-  for (const o of toutes) if (!main(o)) { auto.set(titre(o), o); auto.set(poste(o), o); }
-  for (const o of toutes) if (main(o)) { const a = auto.get(poste(o)) ?? auto.get(titre(o)); if (!a) continue; if (!a.d) { doublons.add(a); o.u = a.u; } else { doublons.add(o); a.fin ??= o.fin; a.c ||= o.c; } }
+  for (const o of toutes) if (!main(o) && !o.r) { auto.set(titre(o), o); auto.set(poste(o), o); }
+  // Offre venue d'un site relais : elle s'efface devant celle de l'employeur, après lui avoir donné sa date limite.
+  for (const o of toutes) if (!main(o) && o.r) { const a = auto.get(titre(o)); if (a && !a.r) { doublons.add(o); a.fin ??= o.fin; } else if (!a) auto.set(titre(o), o); }
+  for (const o of toutes) if (main(o)) { const a = auto.get(poste(o)) ?? auto.get(titre(o)); if (!a) continue; if (a.r) { doublons.add(a); o.fin ??= a.fin; if (o.r || !/\d{4}/.test(poste(o))) { o.u = a.u; o.r = a.r; } } else if (!a.d) { doublons.add(a); o.u = a.u; } else { doublons.add(o); a.fin ??= o.fin; a.c ||= o.c; } }
   return toutes.filter((o) => {
     if (doublons.has(o) || !ouverte(o, d) || (!o.fin && ((main(o) ? o.vu : o.pub ?? o.vu) ?? '9') < limite(o))) return false;
     const cle = [simple(o.t).replace(/[^a-z0-9]/g, ''), simple(o.o), [...o.p].sort(), simple(o.v), o.fin].join('|');

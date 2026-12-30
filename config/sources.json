@@ -22,5 +22,6 @@
   { "id": "bceao", "nom": "BCEAO", "famille": "reg", "lecteur": "tzportal", "hote": "bceao2.tzportal.io", "siege": ["SN"], "e": { "k": "seul", "pays": ["BJ", "BF", "CI", "GW", "ML", "NE", "SN", "TG"] }, "peutEtreVide": true },
   { "id": "uemoa", "nom": "UEMOA", "famille": "reg", "lecteur": "uemoa", "hote": "e-recrutement.uemoa.int", "siege": ["BF"], "e": { "k": "seul", "pays": ["BJ", "BF", "CI", "GW", "ML", "NE", "SN", "TG"] }, "peutEtreVide": true },
   { "id": "boad", "nom": "BOAD", "famille": "reg", "lecteur": "digitalrecruiters", "hote": "jobs.boad.org", "siege": ["TG"], "e": { "k": "seul", "pays": ["BJ", "BF", "CI", "GW", "ML", "NE", "SN", "TG"] }, "peutEtreVide": true },
-  { "id": "cedeao", "nom": "CEDEAO", "famille": "reg", "lecteur": "cedeao", "hote": "www.ecowas.int", "siege": ["NG"], "e": { "k": "seul", "pays": ["BJ", "CV", "CI", "GM", "GH", "GN", "GW", "LR", "NG", "SN", "SL", "TG"] }, "peutEtreVide": true }
+  { "id": "cedeao", "nom": "CEDEAO", "famille": "reg", "lecteur": "cedeao", "hote": "www.ecowas.int", "siege": ["NG"], "e": { "k": "seul", "pays": ["BJ", "CV", "CI", "GM", "GH", "GN", "GW", "LR", "NG", "SN", "SL", "TG"] }, "peutEtreVide": true },
+  { "id": "rw", "nom": "ReliefWeb", "famille": "int", "lecteur": "reliefweb", "cle": "RELIEFWEB_APPNAME" }
 ]

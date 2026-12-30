@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
 const racine = new URL('../', import.meta.url);
-execFileSync(process.execPath, ['build.mjs'], { cwd: racine });
+const { publiables } = await import('../build.mjs'); // construit le site
 const { noter, fiche, message, restants } = await import('../public/commun.js');
 const offres = JSON.parse(await readFile(new URL('public/offres.json', racine)));
 const pr = { m: [0], x: 5, nat: 'BF', res: 'BJ', lg: ['fr'] };
@@ -34,4 +33,11 @@ test('chaque offre a sa page et aucun lien interne n’est cassé', async () => 
 });
 test('partage WhatsApp : court, un seul lieu, lien de la fiche', () => {
   assert.equal(message({ ...base, t: 'Enumerator (Data and Research Unit)', o: 'OIM', v: 'Mekele', p: ['ET'], fin: '2027-01-01', slug: 'enumerator-24794' }, 'https://x.org/'), '*Enumerator (Data and Research Unit)*\nOIM, Mekele (Éthiopie)\nDate limite : 1er janvier 2027\nhttps://x.org/offre/enumerator-24794/');
+});
+test('une offre de site relais s’efface devant celle de l’employeur', () => {
+  const d = new Date('2026-12-30T12:00:00Z'), rw = { ...base, id: 'rw-4200001', t: 'Volontaire Finance', o: 'ACTED', v: 'Bohicon', fin: '2027-01-23', pub: '2026-12-23', vu: '2026-12-30', u: 'https://reliefweb.int/job/4200001/x', r: 'ReliefWeb', d: '' };
+  const direct = { ...rw, id: 'x-1', u: 'https://www.acted.org/offre', r: '', fin: null, d: 'Mission.' };
+  for (const l of [[rw, direct], [direct, rw]]) assert.deepEqual(publiables(l, d).map((o) => [o.id, o.fin]), [['x-1', '2027-01-23']]);
+  assert.deepEqual(publiables([rw, { ...direct, id: 'sel-acted-1' }], d).map((o) => [o.id, o.fin, o.u, o.r, o.d]), [['sel-acted-1', '2027-01-23', rw.u, 'ReliefWeb', 'Mission.']]);
+  assert.deepEqual(publiables([rw, { ...direct, id: 'sel-acted-1', u: 'https://www.acted.org/offre-12345' }], d).map((o) => [o.id, o.u, o.r]), [['sel-acted-1', 'https://www.acted.org/offre-12345', '']]);
 });

@@ -25,6 +25,8 @@ jobs:
       - name: Lire les nouvelles offres
         if: github.event_name != 'push'
         run: node collecte.mjs ${{ github.event_name == 'schedule' && '--si-besoin' || '' }}
+        env:
+          RELIEFWEB_APPNAME: ${{ secrets.RELIEFWEB_APPNAME }}
       - name: Tester
         run: node --test
       - name: Enregistrer les offres

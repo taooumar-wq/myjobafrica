@@ -3,6 +3,7 @@
 import { lire } from '../lib/reseau.mjs';
 import { paysDans, PAR_ISO, simple } from '../lib/pays.mjs';
 import { texte, date, dateLimite, jourUTC } from '../lib/lecture.mjs';
+import { reliefweb } from './reliefweb.mjs';
 
 const ld = (html) => { for (const m of html.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/g)) try { const j = JSON.parse(m[1]); if (j['@type'] === 'JobPosting' || j.title) return j; } catch { /* bloc illisible */ } return null; };
 const locs = (xml) => [...xml.matchAll(/<loc>\s*(.*?)\s*<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
@@ -12,6 +13,7 @@ const champ = (t, noms) => t.match(new RegExp(`(?:^|\\n)\\s*(?:${noms})\\s*:?\\s
 const meta = (h, n) => texte(h.match(new RegExp(`(?:itemprop|property|name)="${n}"[^>]*content="([^"]*)"`))?.[1] ?? '');
 
 export const LECTEURS = {
+  reliefweb,
   // SAP SuccessFactors : Union africaine, CICR, UNESCO, OIT, Plan International, Enabel, LuxDev…
   async successfactors(s, connus) {
     const urls = locs(await lire(`https://${s.hote}/sitemap.xml`)).filter((u) => u.includes('/job/')).map((u) => u.replace(/&apos;/g, "'"));

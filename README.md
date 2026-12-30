@@ -10,6 +10,16 @@ Offres d'emploi de l'ONU, des ONG et des institutions régionales et internation
 4. Le site est ensuite mis à jour chaque jour à 4 h 37 UTC. GitHub saute parfois un passage : un second horaire (9 h 23 UTC) et le relevé quotidien prennent alors le relais. Tant que le dépôt est privé, seule la collecte tourne.
 5. Domaine : après l'achat, l'indiquer dans **Settings › Pages › Custom domain**.
 
+## ReliefWeb
+
+ReliefWeb (OCHA) réunit les offres de nombreuses ONG et les donne par une interface prévue pour les programmes.
+
+1. Demander un identifiant (« appname ») avec le formulaire de https://apidoc.reliefweb.int/ et attendre l'accord par e-mail. Dire clairement que les offres seront republiées : les [conditions](https://reliefweb.int/terms-conditions) limitent la redistribution. Ne pas activer la source sans accord sur ce point.
+2. L'enregistrer dans **Settings › Secrets and variables › Actions › New repository secret**, sous le nom `RELIEFWEB_APPNAME`.
+3. Lancer la collecte. Sans identifiant, cette source est simplement ignorée.
+
+Les employeurs déjà lus sur leur propre portail sont écartés (liste en tête de `sources/reliefweb.mjs`). Chaque offre affiche « lue sur ReliefWeb » et renvoie vers sa page. Seuls des faits sont publiés (poste, employeur, lieu, dates), sans extrait du texte.
+
 ## Travailler sur le site
 
 Node 22 ou plus récent.
@@ -26,7 +36,7 @@ Node 22 ou plus récent.
 
 ## Où changer quoi
 
-- **Ajouter un employeur** : `config/sources.json`. Lecteurs disponibles : `successfactors` (il suffit de l'adresse du portail), `greenhouse`, `workable`, `workday`, `oracle`, `gestmax`, `unicef`, et un lecteur propre à la BCEAO (`tzportal`), à l'UEMOA (`uemoa`), à la BOAD (`digitalrecruiters`) et à la CEDEAO (`cedeao`).
+- **Ajouter un employeur** : `config/sources.json`. Lecteurs disponibles : `successfactors` (il suffit de l'adresse du portail), `greenhouse`, `workable`, `workday`, `oracle`, `gestmax`, `unicef`, et un lecteur propre à la BCEAO (`tzportal`), à l'UEMOA (`uemoa`), à la BOAD (`digitalrecruiters`) et à la CEDEAO (`cedeao`), `reliefweb` pour l'interface publique de ReliefWeb.
 - **Ajouter une offre à la main** : `data/selection.json` (elle disparaît seule après sa date limite, ou 14 jours après la date `vu` si elle n'en a pas).
 - **Nom, adresse, contact** : `config/site.json`.
 - **Règles de lecture** (dates, éligibilité, langues, métiers) : `lib/lecture.mjs`. Ajouter un test dans `test/` à chaque nouvelle règle.
