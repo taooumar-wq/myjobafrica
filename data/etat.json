@@ -1,146 +1,145 @@
 {
   "unicef": {
     "ok": true,
-    "le": "2026-12-31",
-    "recues": 55,
-    "afrique": 55
+    "le": "2027-01-01",
+    "recues": 59,
+    "afrique": 59
   },
   "pnud": {
     "ok": true,
-    "le": "2026-12-31",
+    "le": "2027-01-01",
     "recues": 22,
     "afrique": 15
   },
   "educate": {
     "ok": true,
-    "le": "2026-12-31",
+    "le": "2027-01-01",
     "recues": 12,
     "afrique": 6
   },
   "gd": {
     "ok": true,
-    "le": "2026-12-31",
+    "le": "2027-01-01",
     "recues": 24,
     "afrique": 10
   },
   "oaf": {
     "ok": true,
-    "le": "2026-12-31",
-    "recues": 53,
-    "afrique": 44
+    "le": "2027-01-01",
+    "recues": 54,
+    "afrique": 45
   },
   "mdm": {
     "ok": true,
-    "le": "2026-12-31",
+    "le": "2027-01-01",
     "recues": 22,
     "afrique": 7
   },
   "oim": {
     "ok": true,
-    "le": "2026-12-31",
-    "recues": 62,
-    "afrique": 62
+    "le": "2027-01-01",
+    "recues": 42,
+    "afrique": 42
   },
   "gates": {
-    "ok": false,
-    "le": "2026-12-29",
+    "ok": true,
+    "le": "2027-01-01",
     "recues": 8,
     "afrique": 8,
-    "erreur": "contrôle anti-robot",
-    "essai": "2026-12-31"
+    "partiel": "contrôle anti-robot"
   },
   "hcr": {
     "ok": false,
     "erreur": "contrôle anti-robot",
-    "essai": "2026-12-31"
+    "essai": "2027-01-01"
   },
   "unfpa": {
     "ok": true,
-    "le": "2026-12-31",
-    "recues": 8,
-    "afrique": 8
+    "le": "2027-01-01",
+    "recues": 9,
+    "afrique": 9
   },
   "onufemmes": {
     "ok": true,
-    "le": "2026-12-31",
-    "recues": 13,
-    "afrique": 13
+    "le": "2027-01-01",
+    "recues": 14,
+    "afrique": 14
   },
   "oit": {
     "ok": true,
-    "le": "2026-12-31",
-    "recues": 35,
-    "afrique": 10
+    "le": "2027-01-01",
+    "recues": 34,
+    "afrique": 9
   },
   "ua": {
     "ok": true,
-    "le": "2026-12-31",
-    "recues": 16,
-    "afrique": 8
+    "le": "2027-01-01",
+    "recues": 14,
+    "afrique": 7
   },
   "luxdev": {
     "ok": true,
-    "le": "2026-12-31",
+    "le": "2027-01-01",
     "recues": 5,
     "afrique": 4
   },
   "enabel": {
     "ok": true,
-    "le": "2026-12-31",
-    "recues": 15,
-    "afrique": 15
+    "le": "2027-01-01",
+    "recues": 4,
+    "afrique": 4
   },
   "plan": {
     "ok": true,
-    "le": "2026-12-31",
+    "le": "2027-01-01",
     "recues": 30,
     "afrique": 18
   },
   "cicr": {
     "ok": true,
-    "le": "2026-12-31",
-    "recues": 83,
-    "afrique": 13
+    "le": "2027-01-01",
+    "recues": 75,
+    "afrique": 11
   },
   "unesco": {
     "ok": true,
-    "le": "2026-12-31",
-    "recues": 76,
+    "le": "2027-01-01",
+    "recues": 60,
     "afrique": 3
   },
   "ef": {
     "ok": true,
-    "le": "2026-12-31",
-    "recues": 83,
-    "afrique": 83
+    "le": "2027-01-01",
+    "recues": 79,
+    "afrique": 79
   },
   "stc": {
     "ok": true,
-    "le": "2026-12-31",
-    "recues": 29,
-    "afrique": 29
+    "le": "2027-01-01",
+    "recues": 31,
+    "afrique": 31
   },
   "boad": {
     "ok": true,
-    "le": "2026-12-31",
+    "le": "2027-01-01",
     "recues": 0,
     "afrique": 0
   },
   "cedeao": {
     "ok": true,
-    "le": "2026-12-31",
+    "le": "2027-01-01",
     "recues": 0,
     "afrique": 0
   },
   "bceao": {
     "ok": true,
-    "le": "2026-12-31",
+    "le": "2027-01-01",
     "recues": 1,
     "afrique": 1
   },
   "uemoa": {
     "ok": true,
-    "le": "2026-12-31",
+    "le": "2027-01-01",
     "recues": 0,
     "afrique": 0
   }
