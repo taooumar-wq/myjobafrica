@@ -1,12 +1,12 @@
 {
-  "le": "2027-01-01",
-  "ajoutees": 9,
-  "confirmees": 59,
-  "retirees": 8,
+  "le": "2027-01-02",
+  "ajoutees": 2,
+  "confirmees": 65,
+  "retirees": 2,
   "enLigne": {
-    "HCR": 43,
+    "HCR": 45,
     "Fondation Gates": 8,
-    "Banque africaine de développement": 9,
+    "Banque africaine de développement": 8,
     "ACTED": 8
   }
 }
